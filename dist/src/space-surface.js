@@ -48,6 +48,18 @@ export function spaceMotion(value,velocity,target,dt,tau=.24,maxSpeed=540){
  if(!(dt>0))return {value,velocity};dt=Math.min(dt,.05);const omega=2/tau,offset=value-target,j=velocity+omega*offset,decay=Math.exp(-omega*dt),next=target+(offset+j*dt)*decay;
  const step=clamp(next-value,-maxSpeed*dt,maxSpeed*dt);return {value:value+step,velocity:Math.abs(next-value)>maxSpeed*dt?step/dt:(velocity-omega*j*dt)*decay};
 }
+// Keep native text anchored to the page while cutting only the occupied spans.
+// A large neighbour never removes the rest of a word or shifts an entire row.
+export function* spaceFillSegments(items,free,factor){
+ if(!items.length||!(factor>0))return;let index=0,offset=0,cursor=0;
+ for(const [left,right]of free){
+  while(cursor<left-.001){const sprite=items[index%items.length].sprite||items[index%items.length],advance=Math.max(.1,sprite.advance),step=Math.min(advance-offset,left-cursor);cursor+=step;offset+=step;if(offset>=advance-.001){offset=0;index++;}}
+  cursor=left;
+  while(cursor<right-.001){const sprite=items[index%items.length].sprite||items[index%items.length],advance=Math.max(.1,sprite.advance),chunk=Math.min(advance-offset,right-cursor),ink=Math.min(chunk,sprite.width*factor-offset);
+   if(ink>.001)yield {sprite,x:cursor,sourceX:offset/factor,sourceWidth:ink/factor,width:ink};cursor+=chunk;offset+=chunk;if(offset>=advance-.001){offset=0;index++;}
+ }
+ }
+}
 const family=lang=>lang==='ar'?'"Noto Sans Arabic",Arial,sans-serif':'"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR",sans-serif';
 const words=(text,lang)=>lang==='ar'?(String(text).match(/\S+\s*/gu)||[]).reverse():/^(zh|ja)$/.test(lang)?Array.from(text):String(text).match(/\S+\s*/gu)||[];
 // Only text is painted. The person mask supplies geometric obstacles, never a composited layer.
@@ -55,19 +67,24 @@ export class SpaceSurface{
  constructor(){this.reset();}
  reset(){this.key='';this.maskStamp=null;this.runs=null;this.base=[];this.rows=[];this.seeded=false;this.focus=null;}
  prepare(ctx,c){
-  const font=Math.max(7,Math.min(11,c.height*.0115)),key=[c.width,c.height,c.lang,...c.cards.map(x=>x.id+':'+x.value)].join('|');if(this.key===key)return;this.key=key;this.font=font;this.row=font*.99;this.seeded=false;
+  const font=Math.max(7,Math.min(11,c.height*.0115)),key=[c.width,c.height,c.lang,...c.cards.map(x=>x.id+':'+x.value)].join('|');if(this.key===key)return;this.key=key;this.font=font;this.seeded=false;
   const tokens=[];for(const card of c.cards){tokens.push(String(card.value)+' ',...words(card.label+' · '+card.scope+' '+(card.yearText||card.year)+' / ',c.lang));}if(!tokens.length)return;
-  const unique=[...new Set(tokens)],canvas=document.createElement('canvas'),paint=canvas.getContext('2d'),size=64,stride=96;paint.font=`300 ${size}px ${family(c.lang)}`;
-  let x=4,y=2;const sprites=new Map();for(const text of unique){const width=Math.min(2000,Math.ceil(paint.measureText(text).width)+5);if(x+width>2048){x=4;y+=stride;}sprites.set(text,{text,x,y,width,height:stride,slices:spaceGlyphSlices(text,t=>paint.measureText(t).width,width,c.lang==='ar',c.lang),full:[{x:0,width,alpha:1}],advance:Math.max(font*.24,(width-5)/size*font+font*.03)});x+=width+3;}
-  canvas.width=2048;canvas.height=y+stride+2;paint.font=`300 ${size}px ${family(c.lang)}`;paint.fillStyle='#ededeb';paint.textBaseline='middle';
-  for(const s of sprites.values()){paint.direction=c.lang==='ar'?'rtl':'ltr';paint.textAlign=c.lang==='ar'?'right':'left';paint.fillText(s.text,s.x+(c.lang==='ar'?s.width-3:0),s.y+stride*.5,s.width-5);}
-  this.atlas=canvas;this.sprites=sprites;this.rows=[];
-  for(let y=font*.6,index=0;y<c.height;y+=this.row,index++){const lane={y,index,items:[]};let x=0,n=index*7;while(x<c.width){const sprite=sprites.get(tokens[n++%tokens.length]);lane.items.push({order:index*10000+lane.items.length,baseX:x,basePoint:{x,y},x,y,scale:1,vx:0,vy:0,vs:0,alpha:1,sprite});x+=sprite.advance;}this.rows.push(lane);}
+  const unique=[...new Set(tokens)],canvas=document.createElement('canvas'),paint=canvas.getContext('2d'),size=64,stride=112,configure=()=>{paint.font=`300 ${size}px ${family(c.lang)}`;paint.textBaseline='alphabetic';paint.textAlign='left';paint.direction=c.lang==='ar'?'rtl':'ltr';if('letterSpacing'in paint)paint.letterSpacing=c.lang==='ar'?'0px':'-2.2px';};configure();
+  let x=4,y=2;const sprites=new Map(),heights=[];for(const token of unique){const text=token.trim();if(!text)continue;const m=paint.measureText(text),left=-(m.actualBoundingBoxLeft||0),ascent=m.actualBoundingBoxAscent||size*.75,descent=m.actualBoundingBoxDescent||0,width=Math.min(2000,Math.max(2,Math.ceil((m.actualBoundingBoxRight??m.width)-left)+2)),height=Math.ceil(ascent+descent)+2;if(x+width>2048){x=4;y+=stride;}const gap=/\s$/u.test(token)?font*.10:font*.015;sprites.set(token,{text,x,y,width,height,left,ascent,slices:spaceGlyphSlices(text,t=>paint.measureText(t).width,width,c.lang==='ar',c.lang),full:[{x:0,width,alpha:1}],advance:width/size*font+gap});heights.push(height);x+=width+3;}
+  if(!sprites.size)return;canvas.width=2048;canvas.height=y+stride+2;configure();paint.fillStyle='#ededeb';for(const s of sprites.values())paint.fillText(s.text,s.x+1-s.left,s.y+1+s.ascent);
+  heights.sort((a,b)=>a-b);this.row=Math.max(font*.72,Math.min(font*.90,heights[Math.floor(heights.length*.60)]/size*font*.98));this.atlas=canvas;this.sprites=sprites;this.rows=[];
+  for(let y=font*.5,index=0;y<c.height;y+=this.row,index++){const lane={y,index,items:[]};let x=0,n=index*7;while(x<c.width){const sprite=sprites.get(tokens[n++%tokens.length]);if(!sprite)continue;lane.items.push({order:index*10000+lane.items.length,baseX:x,basePoint:{x,y},x,y,scale:1,vx:0,vy:0,vs:0,alpha:1,sprite});x+=sprite.advance;}this.rows.push(lane);}
+  // Cache each tightly set native row once. Dynamic frames only copy the free
+  // spans; density no longer costs thousands of shaped-word draw submissions.
+  const ratio=2,native=document.createElement('canvas'),height=Math.ceil(Math.max(...heights)/size*font*ratio)+2;
+  native.width=Math.ceil(c.width*ratio);native.height=height*this.rows.length;const rowPaint=native.getContext('2d');rowPaint.imageSmoothingEnabled=true;this.nativeHeight=height/ratio;
+  for(const lane of this.rows){const y=lane.index*height;for(const piece of spaceFillSegments(lane.items,[[0,c.width]],font/size)){const s=piece.sprite,h=s.height/size*font*ratio;rowPaint.drawImage(canvas,s.x+piece.sourceX,s.y,piece.sourceWidth,s.height,piece.x*ratio,y+(height-h)*.5,piece.width*ratio,h);}lane.native={atlas:native,x:0,y,width:native.width,height};}
+
  }
  setMask(c){
   const mask=c.demo?c.previewMask:c.mask;if(!mask?.data||!mask.width||!mask.height)return null;
   const stamp=c.demo?'preview':mask.timestamp;if(this.maskStamp===stamp&&this.runs)return mask;
-  this.maskStamp=stamp;this.runs=[];this.base=[];
+  if(this.runs===null)this.seeded=false;this.maskStamp=stamp;this.runs=[];this.base=[];
   for(let y=0;y<mask.height;y++){const spans=[];let start=-1;for(let x=0;x<=mask.width;x++){const inside=x<mask.width&&mask.data[y*mask.width+x]>.35;if(inside&&start<0)start=x;if(!inside&&start>=0){spans.push([start/mask.width,x/mask.width]);start=-1;}}
    if(spans.length){this.runs.push({y:y/mask.height,h:1/mask.height,spans});this.base.push({x:.5,y:y/mask.height});}}
   return mask;
@@ -86,36 +103,45 @@ export class SpaceSurface{
   for(let y=0;y<bands.length;y++)bands[y]=mergeSpaceIntervals(bands[y]);
   const contour=spaceContourField(bands,c.width,c.height),cache=new Map(),edgeCache=new Map(),feather=clamp(c.height*.014,8,12);
   const edgeSegments=(y,halfHeight)=>{const band=Math.round(y/2)*2,extent=Math.ceil(halfHeight),key=band+':'+extent;let segments=edgeCache.get(key);if(!segments){segments=[];for(let row=Math.max(0,Math.floor(band-extent-feather));row<Math.min(c.height,Math.ceil(band+extent+feather));row++){const dy=Math.max(0,Math.abs(row-band)-extent);for(const [a,b] of bands[row])segments.push({a,b,dy});}edgeCache.set(key,segments);}return segments;};
-  const commands=[];ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
+  const commands=[];ctx.save();ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;this.paintCount=0;
   for(const lane of this.rows)for(const glyph of lane.items){
-   const s=glyph.sprite,baseWidth=s.width*this.font/64,baseBand=bands[clamp(Math.round(lane.y),0,c.height-1)]||[],preview=spaceTextPosition(glyph.baseX,baseWidth,baseBand,c.width),contact={x:preview.x+baseWidth*.5,y:lane.y},target={x:glyph.baseX,y:lane.y,scale:spaceGrowth(contour.sample(contact.x,contact.y),contact,c.progress,c.width,c.height)};const rawFactor=this.font/64*target.scale,rawWidth=s.width*rawFactor,rawHeight=s.height*rawFactor;
-   const band=Math.round(target.y/4)*4,extent=Math.ceil(rawHeight*.34),key=band+':'+extent;let obstacles=cache.get(key);
-   if(!obstacles){const spans=[];for(let y=Math.max(0,band-extent);y<Math.min(c.height,band+extent+1);y++)spans.push(...bands[y]);const intervals=mergeSpaceIntervals(spans,1.5);obstacles={intervals,line:spaceLine(intervals,c.width)};cache.set(key,obstacles);}
+   const s=glyph.sprite,baseWidth=s.width*this.font/64,baseBand=bands[clamp(Math.round(lane.y),0,c.height-1)]||[],preview=spaceTextPosition(glyph.baseX,baseWidth,baseBand,c.width),contact={x:preview.x+baseWidth*.5,y:lane.y},target={x:glyph.baseX,y:lane.y,scale:spaceGrowth(contour.sample(contact.x,contact.y),contact,c.progress,c.width,c.height)};
+   if(target.scale<1.025&&glyph.scale<1.025){glyph.packed=false;continue;}
+   const rawFactor=this.font/64*target.scale,rawWidth=s.width*rawFactor,rawHeight=s.height*rawFactor,band=Math.round(target.y/4)*4,extent=Math.ceil(rawHeight*.5),key=band+':'+extent;let obstacles=cache.get(key);
+   if(!obstacles){const spans=[];for(let y=Math.max(0,band-extent);y<Math.min(c.height,band+extent+1);y++)spans.push(...bands[y]);const intervals=mergeSpaceIntervals(spans,.5);obstacles={intervals,line:spaceLine(intervals,c.width)};cache.set(key,obstacles);}
    const flow=spaceTextPosition(glyph.baseX,rawWidth,obstacles.intervals,c.width,obstacles.line),scale=target.scale*flow.scale;
    if(!this.seeded){glyph.x=flow.x;glyph.y=target.y;glyph.scale=scale;}else{
     const mx=spaceMotion(glyph.x,glyph.vx,flow.x,dt),my=spaceMotion(glyph.y,glyph.vy,target.y,dt,.26,360),ms=spaceMotion(glyph.scale,glyph.vs,scale,dt,.24,8);glyph.x=mx.value;glyph.vx=mx.velocity;glyph.y=my.value;glyph.vy=my.velocity;glyph.scale=ms.value;glyph.vs=ms.velocity;
    }
-   const factor=this.font/64*glyph.scale,w=s.width*factor,h=s.height*factor;glyph.x=clamp(glyph.x,0,Math.max(0,c.width-w));if(glyph.x+w<0||glyph.x>c.width||glyph.y+h*.5<0||glyph.y-h*.5>c.height)continue;
-   const segments=edgeSegments(glyph.y,this.font*glyph.scale*.58),wholeOpacity=spaceEdgeOpacity(glyph.x,w,segments,feather);commands.push({glyph,s,factor,w,h,segments,wholeOpacity,rank:Math.round(glyph.scale*4)+(glyph.packed?.35:0)});
+   const factor=this.font/64*glyph.scale,w=s.width*factor,h=s.height*factor;glyph.x=clamp(glyph.x,0,Math.max(0,c.width-w));if(glyph.y+h*.5<0||glyph.y-h*.5>c.height)continue;
+   const segments=edgeSegments(glyph.y,h*.5),wholeOpacity=spaceEdgeOpacity(glyph.x,w,segments,feather);commands.push({glyph,s,factor,w,h,segments,wholeOpacity,rank:Math.round(glyph.scale*4)+(glyph.packed?.35:0)});
   }
-  // Large ink owns real space; it does not overpaint every original tiny row.
-  // Stable priority and fading keep changing typography from blinking on/off.
-  commands.sort((a,b)=>b.rank-a.rank||a.glyph.order-b.glyph.order);const occupied=new Map(),cell=32;
-  for(const {glyph,s,factor,w,h,segments,wholeOpacity} of commands){
-   const inkHeight=this.font*glyph.scale*.91,box={left:glyph.x,right:glyph.x+w,top:glyph.y-inkHeight*.5,bottom:glyph.y+inkHeight*.5},keys=[];let collides=false;
-   for(let y=Math.floor(box.top/cell);y<=Math.floor(box.bottom/cell);y++)for(let x=Math.floor(box.left/cell);x<=Math.floor(box.right/cell);x++){const key=x+':'+y;keys.push(key);if((occupied.get(key)||[]).some(b=>box.left<b.right-.5&&box.right>b.left+.5&&box.top<b.bottom-.5&&box.bottom>b.top+.5))collides=true;}
-   const accepted=!collides&&wholeOpacity>0;glyph.packed=accepted;const targetAlpha=accepted?1:0;glyph.layoutAlpha=this.seeded?(glyph.layoutAlpha??1)+(targetAlpha-(glyph.layoutAlpha??1))*(1-Math.exp(-Math.min(dt,.05)/(accepted?.14:.08))):targetAlpha;
-   if(accepted&&glyph.scale>1.08)for(const key of keys){const list=occupied.get(key)||[];list.push(box);occupied.set(key,list);}
-   if(glyph.layoutAlpha<.008)continue;
-   if(!glyph.parts&&wholeOpacity<1)glyph.parts=s.slices.map(part=>({...part,alpha:1}));
-   let recovered=true;for(const part of glyph.parts||s.full){
-    const px=glyph.x+part.x*factor,pw=part.width*factor,desired=wholeOpacity===1?1:spaceEdgeOpacity(px,pw,segments,feather);
-    if(glyph.parts){part.alpha=this.seeded?Math.min(desired,part.alpha+(1-Math.exp(-Math.min(dt,.05)/(desired===1?.07:.14)))*(desired-part.alpha)):desired;if(desired===1&&part.alpha>.995)part.alpha=1;}
-    if(part.alpha<1)recovered=false;if(part.alpha<.008)continue;ctx.globalAlpha=part.alpha*glyph.layoutAlpha;
-    ctx.drawImage(this.atlas,s.x+part.x,s.y,part.width,s.height,px,glyph.y-h*.5,pw,h);
+  // First reserve tightly cropped large ink. Native-size text then flows through
+  // every remaining span instead of disappearing with a rejected large word.
+  commands.sort((a,b)=>b.rank-a.rank||a.glyph.order-b.glyph.order);const occupied=new Map(),cell=32,largeBands=Array.from({length:this.rows.length},()=>[]),large=[];
+  for(const command of commands){
+   const {glyph,w,h,wholeOpacity}=command,box={left:glyph.x,right:glyph.x+w,top:glyph.y-h*.5,bottom:glyph.y+h*.5},keys=[];let collides=false;
+   for(let y=Math.floor(box.top/cell);y<=Math.floor(box.bottom/cell);y++)for(let x=Math.floor(box.left/cell);x<=Math.floor(box.right/cell);x++){const key=x+':'+y;keys.push(key);if((occupied.get(key)||[]).some(b=>box.left<b.right-.35&&box.right>b.left+.35&&box.top<b.bottom-.35&&box.bottom>b.top+.35))collides=true;}
+   const accepted=!collides&&wholeOpacity>0&&glyph.scale>1.08;glyph.packed=accepted;const targetAlpha=accepted?1:0;glyph.layoutAlpha=this.seeded?(glyph.layoutAlpha??1)+(targetAlpha-(glyph.layoutAlpha??1))*(1-Math.exp(-Math.min(dt,.05)/(accepted?.14:.08))):targetAlpha;
+   if(accepted){for(const key of keys){const list=occupied.get(key)||[];list.push(box);occupied.set(key,list);}const from=Math.max(0,Math.floor((box.top-this.font)/this.row)),to=Math.min(this.rows.length-1,Math.ceil((box.bottom+this.font)/this.row));for(let row=from;row<=to;row++)if(this.rows[row].y+this.nativeHeight*.5>box.top&&this.rows[row].y-this.nativeHeight*.5<box.bottom)largeBands[row].push([box.left,box.right]);}
+   if(glyph.layoutAlpha>=.008)large.push(command);
+  }
+  for(const lane of this.rows){
+   const h=this.nativeHeight,s=lane.native,spans=[...largeBands[lane.index]],extent=Math.ceil(h*.5);for(let row=Math.max(0,Math.floor(lane.y-extent));row<Math.min(c.height,Math.ceil(lane.y+extent));row++)spans.push(...bands[row]);
+   const intervals=mergeSpaceIntervals(spans,.15),free=spaceLine(intervals,c.width).free,segments=edgeSegments(lane.y,h*.5),fades=mergeSpaceIntervals(segments.map(({a,b})=>[Math.max(0,a-feather),Math.min(c.width,b+feather)])),clear=spaceLine(fades,c.width).free;
+   for(const [left,right]of free){
+    for(const [a,b]of clear){const x=Math.max(left,a),end=Math.min(right,b);if(end>x)this.ink(ctx,s,x*2,(end-x)*2,x,lane.y-h*.5,end-x,h,1);}
+    for(const [a,b]of fades){const start=Math.max(left,a),end=Math.min(right,b);for(let x=start;x<end;x+=3){const w=Math.min(3,end-x),alpha=spaceEdgeOpacity(x,w,segments,feather);this.ink(ctx,s,x*2,w*2,x,lane.y-h*.5,w,h,alpha);}}
+   }
+  }
+  for(const {glyph,s,factor,w,h,segments,wholeOpacity}of large){
+   if(!glyph.parts&&wholeOpacity<1)glyph.parts=s.slices.map(part=>({...part,alpha:1}));let recovered=true;
+   for(const part of glyph.parts||s.full){const px=glyph.x+part.x*factor,pw=part.width*factor,desired=wholeOpacity===1?1:spaceEdgeOpacity(px,pw,segments,feather);if(glyph.parts){part.alpha=this.seeded?Math.min(desired,part.alpha+(1-Math.exp(-Math.min(dt,.05)/(desired===1?.07:.14)))*(desired-part.alpha)):desired;if(desired===1&&part.alpha>.995)part.alpha=1;}
+    if(part.alpha<1)recovered=false;this.ink(ctx,s,part.x,part.width,px,glyph.y-h*.5,pw,h,part.alpha*glyph.layoutAlpha);
    }
    if(wholeOpacity===1&&recovered)glyph.parts=null;
   }
-  ctx.restore();this.seeded=true;this.done=pressure.done;
+  ctx.restore();this.seeded=true;this.done=pressure.done;this.largeCount=large.length;
  }
+ ink(ctx,s,sourceX,sourceWidth,x,y,width,height,alpha){if(alpha<.008||width<=0||sourceWidth<=0)return;ctx.globalAlpha=alpha;ctx.drawImage(s.atlas||this.atlas,s.x+sourceX,s.y,sourceWidth,s.height,x,y,width,height);this.paintCount++;}
 }

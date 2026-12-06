@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spacePressure,squeezeVoid,spaceLens,spaceGrowth,spaceContourField,spaceEdgeOpacity,spaceGlyphSlices,spaceMotion,spaceTextPosition,mergeSpaceIntervals} from '../dist/src/space-surface.js';
+import {spacePressure,squeezeVoid,spaceLens,spaceGrowth,spaceContourField,spaceEdgeOpacity,spaceGlyphSlices,spaceMotion,spaceTextPosition,mergeSpaceIntervals,spaceFillSegments} from '../dist/src/space-surface.js';
 import {Renderer} from '../dist/src/renderer.js';
 
 test('the housing void closes monotonically and disappears before the chapter ends',()=>{
@@ -30,7 +30,7 @@ test('text is distributed through free intervals, preserving the spaces between 
  assert.ok(spaceTextPosition(1400,8,obstacles,width).x>1000);assert.deepEqual(mergeSpaceIntervals([[200,210],[205,240],[280,300]]),[[200,240],[280,300]]);
 });
 test('SPACE can only paint text; a stencil, body image, clipping or erasing pass cannot return',async()=>{
- const {readFile}=await import('node:fs/promises'),source=await readFile(new URL('../dist/src/space-surface.js',import.meta.url),'utf8');assert.doesNotMatch(source,/globalCompositeOperation|destination-out|putImageData|createImageData|ctx\.clip|ctx\.fillRect/);assert.equal((source.match(/ctx\.drawImage/g)||[]).length,1);assert.match(source,/drawImage\(this.atlas/);
+ const {readFile}=await import('node:fs/promises'),source=await readFile(new URL('../dist/src/space-surface.js',import.meta.url),'utf8');assert.doesNotMatch(source,/globalCompositeOperation|destination-out|putImageData|createImageData|ctx\.clip|ctx\.fillRect/);assert.equal((source.match(/ctx\.drawImage/g)||[]).length,1);assert.match(source,/drawImage\(s.atlas\|\|this.atlas/);
 });
 
 test('contact ink is invisible and the feather recovers continuously outside the silhouette',()=>{const segments=[{a:200,b:400,dy:0}];assert.equal(spaceEdgeOpacity(220,10,segments,24),0);assert.equal(spaceEdgeOpacity(190,10,segments,24),0);assert.equal(spaceEdgeOpacity(150,10,segments,24),1);let previous=0;for(let d=0;d<=24;d+=.25){const alpha=spaceEdgeOpacity(400+d,10,segments,24);assert.ok(alpha>=previous&&alpha<=1);assert.ok(alpha-previous<.02);previous=alpha;}assert.equal(spaceEdgeOpacity(220,10,[{a:200,b:400,dy:24}],24),1);});
@@ -41,3 +41,14 @@ test('soft movement remains comparable across 30, 60 and 120 Hz',()=>{const run=
 
 test('atlas slices cover each shaped word with no gaps, including RTL and combining characters',()=>{for(const [word,rtl,lang,count] of [['HOUSING',false,'en',7],['100%',false,'en',4],['空間',false,'zh',2],['a\u0301b',false,'en',2],['هواء',true,'ar',4]]){const width=word.length*32+5,parts=spaceGlyphSlices(word,s=>s.length*32,width,rtl,lang);assert.equal(parts.length,count);assert.equal(parts[0].x,0);assert.equal(parts.reduce((n,p)=>n+p.width,0),width);for(let i=1;i<parts.length;i++)assert.equal(parts[i].x,parts[i-1].x+parts[i-1].width);}});
 test('a touching character fades without hiding the rest of its word',()=>{const parts=spaceGlyphSlices('HOME',s=>s.length*10,40),segments=[{a:125,b:200,dy:0}],alphas=parts.map(p=>spaceEdgeOpacity(90+p.x,p.width,segments,10));assert.equal(alphas[0],1);assert.equal(alphas.at(-1),0);assert.ok(alphas[2]>0&&alphas[2]<1);});
+
+test('native ink fills the remaining narrow spans beside large type instead of dropping whole words',()=>{
+ const items=[{width:640,advance:10.15},{width:960,advance:15.15}],free=[[0,3.2],[28,47],[84.7,101]],pieces=[...spaceFillSegments(items,free,1/64)];
+ for(const [left,right]of free){const ink=pieces.filter(p=>p.x>=left&&p.x<right);assert.ok(ink.length);assert.ok(ink[0].x-left<=.151);assert.ok(right-(ink.at(-1).x+ink.at(-1).width)<=.151);for(let i=1;i<ink.length;i++)assert.ok(ink[i].x-(ink[i-1].x+ink[i-1].width)<=.151);}
+ for(const p of pieces){assert.ok(p.width>0&&p.sourceWidth>0);assert.ok(p.sourceX>=0&&p.sourceX+p.sourceWidth<=p.sprite.width+.001);assert.ok(free.some(([a,b])=>p.x>=a&&p.x+p.width<=b+.001));}
+});
+test('moving an occupied span does not shift the surviving native text or change its source pixels',()=>{
+ const items=[{width:640,advance:10.15},{width:960,advance:15.15}],factor=1/64,at=x=>{const all=[...spaceFillSegments(items,[[x,100]],factor)];return all.find(p=>p.x<=80&&p.x+p.width>80);};
+ const a=at(25),b=at(39);assert.equal(a.sprite,b.sprite);assert.ok(Math.abs((a.sourceX+(80-a.x)/factor)-(b.sourceX+(80-b.x)/factor))<1e-7);
+ assert.deepEqual([...spaceFillSegments([],[[0,100]],factor)],[]);
+});
