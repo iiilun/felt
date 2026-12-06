@@ -4,7 +4,7 @@ import {loadLibrary} from './phone-link.js?v=6.4.2';
 import {MicrophoneBlow} from './blow-meter.js?v=6.4.2';
 import {PhoneTilt} from './tilt-controller.js?v=6.4.2';
 import {PlatformPhoneView} from './platform-phone-view.js?v=6.4.2';
-import {phoneCopy} from './phone-copy.js?v=6.4.2';
+import {phoneCopy} from './phone-copy.js?v=6.5.1';
 import {holdPhoneCopy} from './hold-phone-copy.js?v=6.4.2';
 const params=new URLSearchParams(location.hash.slice(1)),lang=Object.hasOwn(phoneCopy,params.get('l'))?params.get('l'):'en',isHold=params.get('s')==='hold',scene=isHold?'HOLD':'BREATHE',words={...phoneCopy[lang],...(isHold?holdPhoneCopy[lang]:{})},host=params.get('h'),token=params.get('k');
 const button=document.getElementById('phone-connect'),status=document.getElementById('phone-status'),title=document.getElementById('phone-title'),hint=document.getElementById('phone-hint'),canvas=document.getElementById('phone-platform'),recenter=document.getElementById('phone-recenter');

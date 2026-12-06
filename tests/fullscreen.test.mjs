@@ -4,9 +4,9 @@ import {Renderer} from '../dist/src/renderer.js';
 import {framePose} from '../dist/src/controls.js';
 
 const c={width:1280,height:720,footerHeight:200,g:{block:40},cards:[],hands:[],pose:framePose('space'),elapsed:0,progress:.2,dt:0};
-test('negative-space housing typography receives the full viewport without reserving a footer',()=>{
- let bounds;const renderer={ctx:{},cameraAlignment:{previewMask:{id:'preview'}},spaceSurface:{draw(_ctx,context){bounds=context;}}};
- Renderer.prototype.space.call(renderer,c);assert.equal(bounds.width,1280);assert.equal(bounds.height,720);assert.equal(bounds.previewMask.id,'preview');
+test('restored mosaic housing typography receives the full viewport without reserving a footer',()=>{
+ let bounds,bodyHeight;const renderer={ctx:{measureText:()=>({width:10})},placed:[],type(){},body(context){bodyHeight=context.height;},field:{items:[],build(width,height){bounds={width,height};},update(){}}};
+ Renderer.prototype.space.call(renderer,c);assert.deepEqual(bounds,{width:1280,height:720});assert.equal(bodyHeight,720);
 });
 test('glass interaction uses the whole display and no longer reserves a counter strip',()=>{
  let bounds,paintHeight;const renderer={ctx:{},glassHands:()=>[],glass:{update(_dt,_hands,options){bounds=options;}},glassView:{draw(_ctx,context){paintHeight=context.height;}}};

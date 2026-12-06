@@ -1,5 +1,5 @@
 import {createChapterQuiz,quizPhase,QUIZ_DURATION} from './chapter-quiz.js?v=6.5.0';
-import {ChapterQuizView} from './chapter-quiz-view.js?v=6.5.0';
+import {ChapterQuizView} from './chapter-quiz-view.js?v=6.5.1';
 import {ChapterPile} from './chapter-pile.js?v=5.18.1';
 import {locales,dictionary} from './i18n.js?v=5.18.1';
 import {readingPages,readingTiming} from './reading.js?v=5.18.1';

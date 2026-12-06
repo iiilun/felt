@@ -2,7 +2,7 @@
 .chapter-quiz[hidden],.chapter-quiz [hidden]{display:none!important}
 .chapter-quiz:lang(ar){font-family:"Noto Sans Arabic",Arial,sans-serif}
 .quiz-question{position:absolute;inset:10.5% 10% auto;margin:0;font-size:clamp(24px,3.15vw,54px);line-height:1.25;font-weight:500;letter-spacing:-.035em;text-align:center;text-wrap:balance}
-.quiz-options{position:absolute;left:6%;right:6%;top:54%;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-around;gap:2vw}
+.quiz-options{position:absolute;left:6%;right:6%;top:56%;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-around;gap:2vw}
 .quiz-option{position:relative;flex:0 0 var(--quiz-diameter);width:var(--quiz-diameter);height:var(--quiz-diameter);border:0!important;border-radius:50%;padding:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;font:inherit;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;isolation:isolate}
 .quiz-option::before{content:"";position:absolute;inset:1.5%;border-radius:50%;background:currentColor;opacity:0;transition:opacity .23s ease;z-index:-1}
 .quiz-option[data-hover="true"]::before{opacity:.07}
@@ -22,5 +22,5 @@
 .chapter-quiz:lang(ar) :is(.quiz-question,.quiz-value,.quiz-no,.quiz-answer,.quiz-label){letter-spacing:0}
 body[data-quiz="true"] #hand-cursor :is(.dwell-track,.pointer-target,.cursor-ring){visibility:hidden}
 body[data-quiz="true"] #hand-cursor .pointer-dot{r:5}
-@media(max-width:680px){.quiz-question{inset:12% 7% auto;font-size:clamp(22px,5.3vw,34px)}.quiz-options{left:2%;right:2%;top:55%;gap:1vw}.quiz-option{flex-basis:min(29vw,30vh);width:min(29vw,30vh);height:min(29vw,30vh)}.quiz-unit{font-size:10px;top:66%}.quiz-hint{bottom:20%;font-size:11px}.quiz-label{max-width:94%;font-size:20px}.quiz-truth{top:27%}.quiz-under{font-size:12px}.quiz-kicker{font-size:12px}}
+@media(max-width:680px){.quiz-question{inset:12% 7% auto;font-size:clamp(22px,5.3vw,34px)}.quiz-options{left:2%;right:2%;top:55%;gap:1vw}.quiz-option{flex-basis:min(31vw,38vh);width:min(31vw,38vh);height:min(31vw,38vh)}.quiz-unit{font-size:10px;top:66%}.quiz-hint{bottom:20%;font-size:11px}.quiz-label{max-width:94%;font-size:20px}.quiz-truth{top:27%}.quiz-under{font-size:12px}.quiz-kicker{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.quiz-option::before{transition:none}.quiz-no,.quiz-truth{will-change:auto}}

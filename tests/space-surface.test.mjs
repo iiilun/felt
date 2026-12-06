@@ -16,9 +16,9 @@ test('small initial type grows continuously with pressure, strongest beside the 
  const scale=(d,p)=>spaceLens({x:640+d,y:360},{x:640,y:360},p,1280).scale;assert.equal(scale(0,0),1);assert.ok(scale(0,.7)>scale(100,.7));assert.ok(scale(100,.7)>scale(600,.7));
  assert.ok(scale(0,.6)>scale(0,.3));assert.ok(Math.abs(scale(80,.5)-scale(80,.5001))<.002);
 });
-test('SPACE activity bypasses camera colour sampling and mosaic painting completely',()=>{
- let calls=0;const renderer={width:1280,height:720,ctx:{fillRect(){}},geometry:()=>({}),space(){calls++;},sampleBody(){throw Error('RGB sampling is forbidden in SPACE');},body(){throw Error('Mosaic painting is forbidden in SPACE');}};
- Renderer.prototype.render.call(renderer,{scene:'space',state:'active',demo:true,lang:'en'});assert.equal(calls,1);
+test('restored SPACE samples camera colour, projects mosaic cells, then enters the original text/body renderer',()=>{
+ const calls=[],cell={id:1,x:.2,y:.4,rgb:[50,100,150],color:'rgb(50,100,150)'},renderer={width:1280,height:720,ctx:{fillRect(){}},geometry:()=>({}),sampleBody(){calls.push('sample');this.cells=[cell];},project(p){calls.push('project');return {x:240,y:360};},space(c){calls.push('space');assert.equal(this.placed.length,1);assert.equal(this.placed[0].color,cell.color);assert.equal(this.placed[0].x,240);assert.equal(c.scene,'space');}};
+ Renderer.prototype.render.call(renderer,{scene:'space',state:'active',demo:true,lang:'en',pose:[]});assert.deepEqual(calls,['sample','project','space']);
 });
 
 test('local growth does not zoom the field, and viewport edges retain their original type size',()=>{for(const progress of [0,.25,.5,.8,1])for(const point of [{x:10,y:360},{x:1270,y:360},{x:640,y:10},{x:640,y:710}]){const lens=spaceLens(point,{x:640,y:360},progress,1280,720,0);assert.deepEqual(lens,{...point,scale:1});}assert.equal(spaceLens({x:640,y:360},{x:640,y:360},1,1280).scale,6.8);assert.equal(spaceGrowth(200,{x:640,y:360},1,1280,720),1);});
@@ -29,7 +29,7 @@ test('text is distributed through free intervals, preserving the spaces between 
  const between=Array.from({length:100},(_,i)=>spaceTextPosition(i*10,9,obstacles,width));assert.ok(between.some(p=>p.x>=300&&p.x+9*p.scale<=450));assert.equal(spaceTextPosition(400,8,[],width).x,400);
  assert.ok(spaceTextPosition(1400,8,obstacles,width).x>1000);assert.deepEqual(mergeSpaceIntervals([[200,210],[205,240],[280,300]]),[[200,240],[280,300]]);
 });
-test('SPACE can only paint text; a stencil, body image, clipping or erasing pass cannot return',async()=>{
+test('the archived text-only surface remains text-only for historical comparison',async()=>{
  const {readFile}=await import('node:fs/promises'),source=await readFile(new URL('../dist/src/space-surface.js',import.meta.url),'utf8');assert.doesNotMatch(source,/globalCompositeOperation|destination-out|putImageData|createImageData|ctx\.clip|ctx\.fillRect/);assert.equal((source.match(/ctx\.drawImage/g)||[]).length,1);assert.match(source,/drawImage\(s.atlas\|\|this.atlas/);
 });
 
