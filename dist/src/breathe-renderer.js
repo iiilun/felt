@@ -1,4 +1,4 @@
-import {DataEarth} from './earth-model.js?v=6.4.1';
+import {DataEarth} from './earth-model.js?v=6.4.2';
 import {locales} from './i18n.js?v=5.18.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

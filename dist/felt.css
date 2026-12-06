@@ -52,16 +52,13 @@ body[data-state="about-exit"] .story-skip{display:none}
 @media(max-height:600px) and (min-width:701px){.felt-about-copy{font-size:20px;line-height:1.4}.felt-about-copy .felt-about-credits{font-size:13px;line-height:1.35;margin-top:1em}}
 @media(prefers-reduced-motion:reduce){.prologue[data-kind="about"][data-exiting="true"] .felt-about-copy{transition:opacity .1s linear;transform:none}}
 
-/* One progress arc with a coincident outline stays visible on either cube face. */
-#hand-cursor{color:#fff;mix-blend-mode:normal;isolation:isolate}
+/* White ink uses backdrop difference: black on white, white on black. */
+#hand-cursor{color:#fff;mix-blend-mode:difference;isolation:auto}
 #hand-cursor svg{fill:none;overflow:visible}
-#hand-cursor .pointer-shadow{fill:none;stroke:#111;stroke-width:5}
 #hand-cursor .pointer-target{fill:transparent;stroke:#fff;stroke-width:2}
-#hand-cursor .pointer-dot{fill:#fff;stroke:#111;stroke-width:1.2}
+#hand-cursor .pointer-dot{fill:#fff;stroke:none}
 #hand-cursor .cursor-ring{fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round}
-#hand-cursor .cursor-ring-shadow{stroke:#111;stroke-width:6.2}
 #hand-cursor .dwell-track{fill:none;stroke:#fff;stroke-width:1.8}
-#hand-cursor .cursor-track-shadow{stroke:#111;stroke-width:4.8}
 #hand-cursor[data-dwelling="true"] .dwell-track{opacity:.3}
 #hand-cursor[data-dragging="true"] .pointer-target{fill:#ffffff60}
-#hand-cursor[data-tool="true"] :is(.pointer-shadow,.pointer-target){opacity:0}
+#hand-cursor[data-tool="true"] .pointer-target{opacity:0}

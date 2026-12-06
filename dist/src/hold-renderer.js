@@ -1,12 +1,10 @@
-import {HoldWall} from './hold-wall.js?v=6.4.1';
-import {HoldPlatform,platformPoint,platformProject} from './hold-platform.js?v=6.4.1';
-import {createNumeralSolid} from './numeral-solid.js?v=6.4.1';
+import {HoldPlatform,platformPoint,platformProject} from './hold-platform.js?v=6.4.2';
+import {createNumeralSolid} from './numeral-solid.js?v=6.4.2';
 const font='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export class HoldSurface{
- constructor(){this.model=new HoldPlatform();this.wall=new HoldWall();this.cache=new Map();this.labels=new Map();}
- reset(){this.model.reset();this.wall.reset();this.labels.clear();this.seeded=false;}
- get complete(){return this.wall.complete;}
+ constructor(){this.model=new HoldPlatform();this.cache=new Map();this.labels=new Map();}
+ reset(){this.model.reset();this.labels.clear();this.seeded=false;}
  solid(b,lang){const key=b.value+'|'+lang;if(!this.cache.has(key))this.cache.set(key,createNumeralSolid(b.value,lang));return this.cache.get(key);}
  warm(cards,lang){let index=0;const schedule=fn=>typeof requestIdleCallback==='function'?requestIdleCallback(fn,{timeout:300}):setTimeout(fn,16),next=()=>{if(index>=cards.length)return;this.solid(cards[index++],lang);schedule(next);};schedule(next);}
  label(ctx,b,width,lang){const key=[b.label,width,lang].join('|');if(this.labels.has(key))return this.labels.get(key);ctx.font=`400 10px ${font}`;const cjk=/[\u2e80-\u9fff]/.test(b.label),units=cjk?[...b.label]:String(b.label).split(/\s+/),join=cjk?'':' ';let line='',lines=[];for(const word of units){const next=line?line+join+word:word;if(ctx.measureText(next).width>width&&line){lines.push(line);line=word;}else line=next;}if(line)lines.push(line);lines=lines.slice(0,2);this.labels.set(key,lines);return lines;}
@@ -15,7 +13,6 @@ export class HoldSurface{
   if(c.demo&&c.elapsed>0&&!this.seeded){this.seeded=true;for(let t=0;t<Math.min(25,c.elapsed);t+=1/60)model.update(1/60,tilt,c.cards);}
   model.update(c.dt,tilt,c.cards);const project=(x,y,z)=>platformProject(platformPoint(x,y,z,model.tilt),c.width,c.height);
   ctx.save();ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=true;
-  const wall=this.wall.draw(ctx,{items:model.imprints,width:c.width,height:c.height,lang:c.lang,time:model.time});ctx.globalAlpha=1-wall.fade;
   const shadow=ctx.createRadialGradient(c.width*.5,c.height*.80,5,c.width*.5,c.height*.80,c.width*.34);shadow.addColorStop(0,'#00000012');shadow.addColorStop(1,'#00000000');ctx.fillStyle=shadow;ctx.fillRect(0,0,c.width,c.height);
   let layer=1;const faces=[],face=(points,color,texture=null)=>{const ps=points.map(p=>project(...p));faces.push({ps,color,texture,layer,depth:ps.reduce((sum,p)=>sum+p.depth,0)/ps.length});};
   face([[-1,-.085,-1],[1,-.085,-1],[1,-.085,1],[-1,-.085,1]],'#17191b');face([[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],'#f4f4f1');face([[-1,0,1],[1,0,1],[1,-.085,1],[-1,-.085,1]],'#282a2c');face([[1,0,-1],[1,0,1],[1,-.085,1],[1,-.085,-1]],'#494b4d');
@@ -36,9 +33,9 @@ export class HoldSurface{
   const used=new Set(),captions=[],overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
   ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#555';ctx.direction=c.lang==='ar'?'rtl':'ltr';
   for(const item of bounds){const {b,p,width}=item;ctx.font=`400 10px ${font}`;const lines=this.label(ctx,b,width,c.lang),rect={left:p.x-width/2,right:p.x+width/2,top:p.y,bottom:p.y+lines.length*12};
-   const obscured=b.y>1.4||used.has(b.cardId)||captions.some(other=>overlap(rect,other))||bounds.some(other=>other!==item&&other.p.depth>p.depth+.02&&overlap(rect,other));const target=obscured?0:1;if(!obscured){used.add(b.cardId);captions.push(rect);}b.labelAlpha=b.labelAlpha===undefined?target:b.labelAlpha+(target-b.labelAlpha)*(1-Math.exp(-Math.max(0,c.dt)/.18));if(b.labelAlpha<.01)continue;ctx.globalAlpha=b.labelAlpha*.72*(1-wall.fade);for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],p.x,p.y+i*12);
+   const obscured=b.y>1.4||used.has(b.cardId)||captions.some(other=>overlap(rect,other))||bounds.some(other=>other!==item&&other.p.depth>p.depth+.02&&overlap(rect,other));const target=obscured?0:1;if(!obscured){used.add(b.cardId);captions.push(rect);}b.labelAlpha=b.labelAlpha===undefined?target:b.labelAlpha+(target-b.labelAlpha)*(1-Math.exp(-Math.max(0,c.dt)/.18));if(b.labelAlpha<.01)continue;ctx.globalAlpha=b.labelAlpha*.72;for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],p.x,p.y+i*12);
   }
-  ctx.globalAlpha=1-wall.fade;ctx.fillStyle='#111';ctx.textAlign='left';ctx.font=`400 ${clamp(c.height*.016,11,15)}px ${font}`;ctx.fillText('HOLD',c.width*.045,c.height*.06);ctx.restore();
+  ctx.globalAlpha=1;ctx.fillStyle='#111';ctx.textAlign='left';ctx.font=`400 ${clamp(c.height*.016,11,15)}px ${font}`;ctx.fillText('HOLD',c.width*.045,c.height*.06);ctx.restore();
  }
  quad(ctx,img,p){
   // Subdivide the plane to keep perspective typography crisp during tilt.
