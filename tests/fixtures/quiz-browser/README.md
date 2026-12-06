@@ -1,0 +1,3 @@
+# Chapter quiz browser check
+
+Temporarily copy quiz.html to dist/qa/quiz.html and run the usual local server. The fixture imports the production ChapterView, ChapterQuizView and QuizDwell. Select a scene/language to inspect all current questions. SIMULATE PALM DWELL supplies a stationary, open right palm to the production hover method for three real seconds, then lets the full rejection/reveal sequence finish. A PASS needs exactly one commit and the completed sequence. REJECTION FRAME / TRUTH FRAME pause the exact production animation for layout inspection. This validates browser rendering and the screen-coordinate hand pipeline, not physical webcam recognition. Remove dist/qa before publishing.

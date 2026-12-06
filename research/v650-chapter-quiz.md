@@ -1,0 +1,13 @@
+# felt V6.5.0 · Three-circle estimate quiz
+
+Replaces the single introductory falling-number pile for the five current topics. Authored story pages remain before the question; the two-fact ending stays unchanged. Waiting for an answer is an explicit indefinite state, not a duration that eventually skips the quiz.
+
+Questions reuse the exact existing opening observations: 489,000 heat deaths/year averaged over 2000–2019; 708 million women outside the labour force due to care in 2023; up to 3.4 billion people lacking adequate housing in the 2026 UN-Habitat report; 505,000 diarrhoeal deaths attributable to unsafe drinking water in 2019; 6.7 million premature air-pollution deaths in 2019. Years, annual averages, upper estimate qualifier, attribution, scopes and original source metadata are preserved. No new factual observations were introduced.
+
+Three deliberately low estimates are offered; all are below one quarter of the source value. Every selection leads to a localized large denial word, then the same complete answer and an explicit explanation that all three estimates were low. Options are interface guesses only. If a source observation changes, its old question is replaced with a generic question and the current label, and low estimates are regenerated from the new value.
+
+Open-palm dwell is circular, takes three valid seconds and has a 240ms gesture-loss grace period. Time pauses during noise; one hand owns the selection and commits once. The circle draws its own progress; the global hand cursor only shows a position dot. Click/keyboard remain accessible. The stage canvas is hidden from assistive technology while the chapter layer owns reading, avoiding an answer leak through the old metric aria-label.
+
+Denial: 1.2s with a short scale/impact. Answer reveal: .9s; reading: 6.5s; exit: .7s. CSS/text remains vector-sharp at all sizes. Reduced motion removes scale and impact while keeping the same question, answer and reading time. Palette follows each chapter. Browser source context is rendered on the canvas beneath the answer layer.
+
+364 automated tests passed, including all five topics in seven languages, every answer, source fallback, indefinite waiting, invalid timing, circle geometry, hand ownership and loss. Browser inspected Chinese black theme, English white theme and long answer, Arabic question and ten-digit answer. Actual production preview advanced from the new quiz into SHELTER activity and HOLD phone pairing. Separate fixture fed a stationary palm through the production hover method: one commit after 3 seconds, full reveal complete at 12.29 seconds. Physical webcam tracking was not newly tested.

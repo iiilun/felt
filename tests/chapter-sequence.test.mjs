@@ -9,7 +9,7 @@ const payload=JSON.parse(await readFile(new URL('../dist/assets/global-facts.jso
 const advance=(sequence,seconds)=>{let snapshot;for(let t=0;t<seconds;t+=.01)snapshot=sequence.update(Math.min(.01,seconds-t));return snapshot||sequence.snapshot();};
 const scenes=['shelter','hold','space','thirst','offline','breathe'];
 
-test('every scene types its reason before the same readable explanation and falling-number pile used at the ending',()=>{
+test('every scene completes its authored story before the quiz; retired topics retain their legacy introduction',()=>{
  for(const language of Object.keys(chapterCopy))for(const scene of scenes){
   const sequence=new ChapterSequence(),text=chapterCopy[language][scene],facts=resolveChapterFacts(catalogue.cards(scene,language),scene,'intro'),t=CHAPTER_OUTRO_TIMING;
   let snapshot=sequence.startIntro({text,facts,language,scene});assert.equal(snapshot.phase,'story');assert.ok(snapshot.visibleText.length>0);assert.equal(snapshot.count,1);
@@ -18,7 +18,11 @@ test('every scene types its reason before the same readable explanation and fall
    assert.ok(page.duration-page.typingDuration>=2.09);assert.equal(snapshot.done,false);
   }
   assert.equal(pages.join('').replace(/\s/gu,''),text.replace(/\s/gu,''),'every authored word must be shown before numbers enter');
-  snapshot=advance(sequence,sequence.storyDuration-sequence.elapsed+.02);assert.equal(snapshot.phase,'label');assert.equal(snapshot.fact.id,facts[0].id);assert.equal(snapshot.count,1);
+  snapshot=advance(sequence,sequence.storyDuration-sequence.elapsed+.02);
+  if(scene!=='offline'){
+   assert.equal(snapshot.phase,'quiz');assert.equal(snapshot.fact.id,facts[0].id);assert.equal(snapshot.count,1);assert.equal(advance(sequence,60).phase,'quiz');assert.equal(sequence.answerQuiz(1),true);assert.equal(sequence.snapshot().phase,'reject');snapshot=advance(sequence,20);assert.equal(snapshot.done,true);assert.equal(snapshot.phase,'done');continue;
+  }
+  assert.equal(snapshot.phase,'label');assert.equal(snapshot.fact.id,facts[0].id);assert.equal(snapshot.count,1);
   snapshot=advance(sequence,t.label);assert.equal(snapshot.phase,'pour');assert.equal(snapshot.mode,'intro');assert.equal(snapshot.index,0);
   snapshot=advance(sequence,t.pour);assert.equal(snapshot.phase,'hold');
   snapshot=advance(sequence,t.hold);assert.equal(snapshot.phase,'drain');

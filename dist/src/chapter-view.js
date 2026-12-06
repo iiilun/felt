@@ -1,3 +1,5 @@
+import {createChapterQuiz,quizPhase,QUIZ_DURATION} from './chapter-quiz.js?v=6.5.0';
+import {ChapterQuizView} from './chapter-quiz-view.js?v=6.5.0';
 import {ChapterPile} from './chapter-pile.js?v=5.18.1';
 import {locales,dictionary} from './i18n.js?v=5.18.1';
 import {readingPages,readingTiming} from './reading.js?v=5.18.1';
@@ -28,15 +30,16 @@ export function chapterBidi(text,language){
 // or invalid clock into skipped reading. The view owns only drawing and physics.
 export class ChapterSequence{
  constructor({reducedMotion=false}={}){this.reducedMotion=reducedMotion;this.reset();}
- reset(){this.mode='idle';this.elapsed=0;this.duration=0;this.facts=[];this.text='';this.graphemes=[];this.pages=[];return this.snapshot();}
+ reset(){this.quiz=null;this.quizSelection=null;this.mode='idle';this.elapsed=0;this.duration=0;this.facts=[];this.text='';this.graphemes=[];this.pages=[];return this.snapshot();}
  startIntro({text='',facts=[],language='en',scene=''}={}){
-  this.mode='intro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,1);this.text=String(text);this.graphemes=chapterGraphemes(this.text,language);
+  this.quizSelection=null;this.quiz=createChapterQuiz(facts[0],scene,language);this.mode='intro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,1);this.text=String(text);this.graphemes=chapterGraphemes(this.text,language);
   let start=0;this.pages=readingPages(this.text,language).map(text=>{const timing=readingTiming(text,language,{reducedMotion:this.reducedMotion}),page={text,graphemes:chapterGraphemes(text,language),start,...timing};start+=timing.duration;return page;});
   this.typingDuration=this.pages.reduce((total,page)=>total+page.typingDuration,0);this.storyDuration=start;
-  this.numberDuration=this.facts.length?outroDuration:0;this.duration=this.storyDuration+this.numberDuration;return this.snapshot();
+  this.numberDuration=this.quiz?QUIZ_DURATION:this.facts.length?outroDuration:0;this.duration=this.storyDuration+this.numberDuration;return this.snapshot();
  }
- startOutro({facts=[],language='en',scene=''}={}){this.mode='outro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,2);this.duration=this.facts.length*outroDuration;return this.snapshot();}
- update(dt){const step=Number.isFinite(dt)?clamp(dt,0,.1):0;if(this.mode!=='idle')this.elapsed=Math.min(this.duration,this.elapsed+step);return this.snapshot();}
+ startOutro({facts=[],language='en',scene=''}={}){this.quiz=null;this.quizSelection=null;this.mode='outro';this.scene=scene;this.language=language;this.elapsed=0;this.facts=facts.slice(0,2);this.duration=this.facts.length*outroDuration;return this.snapshot();}
+ update(dt){const step=Number.isFinite(dt)?clamp(dt,0,.1):0;if(this.mode!=='idle'){const limit=this.mode==='intro'&&this.quiz&&this.quizSelection===null?this.storyDuration:this.duration;this.elapsed=Math.min(limit,this.elapsed+step);}return this.snapshot();}
+ answerQuiz(index){if(this.snapshot().phase!=='quiz'||!Number.isInteger(index)||index<0||index>2)return false;this.quizSelection=index;return true;}
  skipStory(){if(this.mode==='intro'&&this.snapshot().phase==='story')this.elapsed=this.storyDuration;return this.snapshot();}
  snapshot(){
   const done=this.mode!=='idle'&&this.elapsed>=this.duration,base={mode:this.mode,scene:this.scene,language:this.language,elapsed:this.elapsed,duration:this.duration,progress:this.duration?clamp(this.elapsed/this.duration,0,1):0,done,index:0,count:this.facts.length,phase:'idle',localElapsed:0,phaseProgress:0,fact:this.facts[0]||null,reducedMotion:this.reducedMotion};
@@ -45,6 +48,7 @@ export class ChapterSequence{
     const index=this.pages.findIndex(page=>this.elapsed<page.start+page.duration),page=this.pages[Math.max(0,index)],local=this.elapsed-page.start,progress=page.typingDuration?clamp(local/page.typingDuration,0,1):1,count=this.reducedMotion?page.graphemes.length:Math.max(1,Math.ceil(page.graphemes.length*progress));
     return {...base,phase:'story',pageIndex:Math.max(0,index),pageCount:this.pages.length,fullText:page.text,localElapsed:local,phaseProgress:this.elapsed/this.storyDuration,visibleText:page.graphemes.slice(0,count).join(''),typedCount:count,typeDone:progress>=1,opacity:this.reducedMotion?1:Math.min(index===0?1:smooth(local/.22),1-smooth((local-page.duration+.28)/.28))};
    }
+   if(this.quiz){const local=this.elapsed-this.storyDuration;return {...base,quiz:this.quiz,selectedIndex:this.quizSelection,truthValue:chapterNumber(this.quiz.fact,this.language),localElapsed:local,...(this.quizSelection===null?{phase:'quiz',phaseElapsed:0,phaseProgress:0}:done?{phase:'done',phaseProgress:1}:quizPhase(local))};}
    return this.pileSnapshot(base,this.elapsed-this.storyDuration,done,0);
   }
   if(this.mode==='outro'){
@@ -115,15 +119,15 @@ export class ChapterSprites{
 export class ChapterView{
  constructor(root,{reducedMotion=false,Matter=globalThis.Matter}={}){
   this.root=root;this.doc=root.ownerDocument;this.sequence=new ChapterSequence({reducedMotion});this.pile=new ChapterPile(Matter);this.reducedMotion=reducedMotion;this.preparedIndex=-1;this.fontEpoch=0;this.sprites=new ChapterSprites(this.doc);
-  root.classList.add('chapter');this.canvas=this.doc.createElement('canvas');this.canvas.className='chapter-canvas';this.canvas.setAttribute('aria-hidden','true');this.readable=this.doc.createElement('p');this.readable.className='chapter-readable';this.readable.setAttribute('aria-live','polite');this.readable.setAttribute('aria-atomic','true');root.replaceChildren(this.canvas,this.readable);this.ctx=this.canvas.getContext('2d',{alpha:false});this.resize();this.doc.fonts?.addEventListener?.('loadingdone',()=>this.fontsChanged());
+  root.classList.add('chapter');this.canvas=this.doc.createElement('canvas');this.canvas.className='chapter-canvas';this.canvas.setAttribute('aria-hidden','true');this.readable=this.doc.createElement('p');this.readable.className='chapter-readable';this.readable.setAttribute('aria-live','polite');this.readable.setAttribute('aria-atomic','true');root.replaceChildren(this.canvas,this.readable);this.ctx=this.canvas.getContext('2d',{alpha:false});this.quizView=new ChapterQuizView(root,index=>this.chooseQuiz(index));this.resize();this.doc.fonts?.addEventListener?.('loadingdone',()=>this.fontsChanged());
  }
- reset(){this.sequence.reset();this.pile.dispose?.();this.sprites.clear();this.pileLayout=null;this.preparedIndex=-1;this.announcementKey='';this.draw(this.sequence.snapshot());}
- startIntro(spec){this.spec={...spec,mode:'intro'};this.pile.dispose?.();this.sprites.clear();this.pileLayout=null;this.preparedIndex=-1;this.sequence.startIntro(spec);this.theme(spec);this.draw(this.sequence.snapshot());return this.sequence.snapshot();}
- startOutro(spec){this.spec={...spec,mode:'outro'};this.sprites.clear();this.preparedIndex=-1;this.sequence.startOutro(spec);this.theme(spec);this.preparePile(this.sequence.snapshot());this.draw(this.sequence.snapshot());return this.sequence.snapshot();}
+ reset(){this.quizView.reset();this.sequence.reset();this.pile.dispose?.();this.sprites.clear();this.pileLayout=null;this.preparedIndex=-1;this.announcementKey='';this.draw(this.sequence.snapshot());}
+ startIntro(spec){this.quizView.reset();this.spec={...spec,mode:'intro'};this.pile.dispose?.();this.sprites.clear();this.pileLayout=null;this.preparedIndex=-1;this.sequence.startIntro(spec);this.theme(spec);this.draw(this.sequence.snapshot());return this.sequence.snapshot();}
+ startOutro(spec){this.quizView.reset();this.spec={...spec,mode:'outro'};this.sprites.clear();this.preparedIndex=-1;this.sequence.startOutro(spec);this.theme(spec);this.preparePile(this.sequence.snapshot());this.draw(this.sequence.snapshot());return this.sequence.snapshot();}
  theme(spec){this.language=spec.language||'en';this.light=['hold','thirst'].includes(spec.scene);this.root.dataset.light=String(this.light);this.root.dir=this.language==='ar'?'rtl':'ltr';this.foreground=this.light?'#111':'#f8f8f5';this.background=this.light?'#fafaf8':'#000';}
  resize(){
   const view=this.doc.defaultView;this.width=Math.max(1,view?.innerWidth||this.root.clientWidth||1280);this.height=Math.max(1,view?.innerHeight||this.root.clientHeight||720);this.ratio=Math.min(view?.devicePixelRatio||1,2);this.canvas.width=Math.round(this.width*this.ratio);this.canvas.height=Math.round(this.height*this.ratio);this.ctx.setTransform(this.ratio,0,0,this.ratio,0,0);this.preparedIndex=-1;this.sprites.clear();
-  const snapshot=this.sequence.snapshot();if(snapshot.fact&&(snapshot.mode==='outro'||snapshot.mode==='intro'&&snapshot.phase!=='story')){this.preparePile(snapshot);this.rebuildPile(snapshot);}this.draw(snapshot);
+  const snapshot=this.sequence.snapshot();if(snapshot.fact&&(snapshot.mode==='outro'||snapshot.mode==='intro'&&!snapshot.quiz&&snapshot.phase!=='story')){this.preparePile(snapshot);this.rebuildPile(snapshot);}this.draw(snapshot);
  }
  type(size,weight=400,align='center',language=this.language,tracking=-.025){this.ctx.font=`${weight} ${size}px ${fontFamily(language)}`;this.ctx.textAlign=align;this.ctx.textBaseline='middle';this.ctx.direction=language==='ar'?'rtl':'ltr';if('letterSpacing'in this.ctx)this.ctx.letterSpacing=language==='ar'?'0px':`${size*tracking}px`;}
  storyLayout(text=this.sequence.text){
@@ -143,11 +147,13 @@ export class ChapterView{
   this.prepareSprites();
  }
  prepareSprites(){const layout=this.pileLayout;if(!layout)return;this.sprites.prepare({value:layout.value,numberSize:this.pile.fontSize||layout.fontSize,labelLines:layout.labelLines,labelSize:layout.labelSize,lineHeight:layout.lineHeight,language:this.language,color:this.foreground,ratio:this.ratio,width:this.width,height:this.height,fontEpoch:this.fontEpoch});}
- fontsChanged(){this.fontEpoch++;this.sprites.clear();this.prepareSprites();this.draw(this.sequence.snapshot());}
+ chooseQuiz(index){const chosen=this.sequence.answerQuiz(index);if(chosen)this.draw(this.sequence.snapshot());return chosen;}
+ hoverQuiz(dt,hands){return this.sequence.snapshot().phase==='quiz'?this.quizView.hover(dt,hands):{hand:null,selected:null,index:null,progress:0};}
+ fontsChanged(){if(this.quizView)this.quizView.key='';this.fontEpoch++;this.sprites.clear();this.prepareSprites();this.draw(this.sequence.snapshot());}
  rebuildPile(snapshot){if(this.reducedMotion)return;const t=CHAPTER_OUTRO_TIMING;for(let elapsed=t.label;elapsed<snapshot.localElapsed;elapsed+=1/60)this.pile.update(Math.min(1/60,snapshot.localElapsed-elapsed),{pour:elapsed<t.label+t.pour,release:elapsed>=t.label+t.pour+t.hold});}
  update(dt,{draw=true}={}){
   const snapshot=this.sequence.update(dt);this.root.dataset.mode=snapshot.mode;this.root.dataset.phase=snapshot.phase;this.root.dataset.fact=String(snapshot.index);
-  if(snapshot.fact&&(snapshot.mode==='outro'||snapshot.mode==='intro'&&snapshot.phase!=='story')){this.preparePile(snapshot);if(!this.reducedMotion&&snapshot.phase!=='label'&&snapshot.phase!=='done')this.pile.update(Number.isFinite(dt)?clamp(dt,0,.1):0,{pour:snapshot.phase==='pour',release:snapshot.phase==='drain'});}
+  if(snapshot.fact&&(snapshot.mode==='outro'||snapshot.mode==='intro'&&!snapshot.quiz&&snapshot.phase!=='story')){this.preparePile(snapshot);if(!this.reducedMotion&&snapshot.phase!=='label'&&snapshot.phase!=='done')this.pile.update(Number.isFinite(dt)?clamp(dt,0,.1):0,{pour:snapshot.phase==='pour',release:snapshot.phase==='drain'});}
   if(draw)this.draw(snapshot);return snapshot;
  }
  seek(seconds){const spec=this.spec;if(!spec)return this.sequence.snapshot();if(spec.mode==='intro')this.startIntro(spec);else this.startOutro(spec);let remaining=Math.max(0,Math.min(Number(seconds)||0,this.sequence.duration));while(remaining>0){const step=Math.min(remaining,1/60);this.update(step,{draw:false});remaining-=step;}this.draw(this.sequence.snapshot());return this.sequence.snapshot();}
@@ -182,11 +188,12 @@ export class ChapterView{
  draw(snapshot){
   const ctx=this.ctx,w=this.width,h=this.height;ctx.save();ctx.setTransform(this.ratio,0,0,this.ratio,0,0);ctx.fillStyle=this.background||'#000';ctx.fillRect(0,0,w,h);ctx.fillStyle=this.foreground||'#fff';
   this.screenShake();
-  if(snapshot.mode==='intro'){if(snapshot.phase==='story')this.paintStory(snapshot);else if(snapshot.fact)this.paintOutro(snapshot);}
+  this.quizView.draw(snapshot,{width:w,height:h,reducedMotion:this.reducedMotion});
+  if(snapshot.mode==='intro'){if(snapshot.phase==='story')this.paintStory(snapshot);else if(!snapshot.quiz&&snapshot.fact)this.paintOutro(snapshot);else if(snapshot.quiz&&snapshot.phase.startsWith('truth'))this.paintContext(snapshot.fact,{opacity:snapshot.phase==='truth-exit'?1-snapshot.phaseProgress:Math.min(1,snapshot.localElapsed-1.2)});}
   else if(snapshot.mode==='outro'&&snapshot.fact)this.paintOutro(snapshot);
-  if(snapshot.mode!=='idle'){ctx.globalAlpha=this.light ? .17 : .25;ctx.fillStyle=this.foreground;ctx.fillRect(w*.05,h-25,w*.90-48,2);ctx.globalAlpha=.95;ctx.fillRect(w*.05,h-25,(w*.90-48)*snapshot.progress,2);}
+  if(snapshot.mode!=='idle'&&snapshot.phase!=='quiz'){ctx.globalAlpha=this.light ? .17 : .25;ctx.fillStyle=this.foreground;ctx.fillRect(w*.05,h-25,w*.90-48,2);ctx.globalAlpha=.95;ctx.fillRect(w*.05,h-25,(w*.90-48)*snapshot.progress,2);}
   ctx.restore();
-  const key=[snapshot.mode,snapshot.phase,snapshot.index,snapshot.pageIndex].join(':');if(key!==this.announcementKey){this.announcementKey=key;this.readable.textContent=snapshot.mode==='intro'&&snapshot.phase==='story'?snapshot.fullText:[snapshot.fact?.value,snapshot.fact?.label,snapshot.fact?.scope,snapshot.fact?.yearText||snapshot.fact?.year].filter(Boolean).join(' · ');}
+  const key=[snapshot.mode,snapshot.phase,snapshot.index,snapshot.pageIndex].join(':');if(key!==this.announcementKey){this.announcementKey=key;this.readable.textContent=snapshot.phase==='quiz'?snapshot.quiz.question+' '+snapshot.quiz.options.map(o=>o.label+' '+snapshot.quiz.unit).join(' · '):snapshot.phase==='reject'?snapshot.quiz.copy.no:snapshot.mode==='intro'&&snapshot.phase==='story'?snapshot.fullText:[snapshot.fact?.value,snapshot.fact?.label,snapshot.fact?.scope,snapshot.fact?.yearText||snapshot.fact?.year].filter(Boolean).join(' · ');}
  }
  screenShake(x=0,y=0,rotation=0){
   const key=[x,y,rotation].join(':');if(key===this.shakeKey)return;this.shakeKey=key;
