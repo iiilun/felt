@@ -1,16 +1,17 @@
-import {sceneFinished} from './hold-wall.js?v=6.4.0';
-import {PhoneHost} from './phone-link.js?v=6.4.0';
-import {PhonePairView} from './phone-view.js?v=6.4.0';
+import {drawHandCursor} from './hand-cursor.js?v=6.4.1';
+import {sceneFinished} from './hold-wall.js?v=6.4.1';
+import {PhoneHost} from './phone-link.js?v=6.4.1';
+import {PhonePairView} from './phone-view.js?v=6.4.1';
 import {openingStories,aboutStories} from './felt-copy.js?v=6.1.3';
 import {createFeltMark} from './felt-brand.js?v=6.0.0';
 import {dictionary,languages,locales} from './i18n.js?v=5.18.1';
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
 import {DataService} from './data.js?v=6.0.0';
-import {Renderer,demoPose} from './renderer.js?v=6.4.0';
+import {Renderer,demoPose} from './renderer.js?v=6.4.1';
 import {BodyTracker} from './interaction.js?v=5.18.1';
 import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.18.1';
-import {Catalogue,words} from './catalogue.js?v=6.4.0';
-import {sceneWords} from './scene-copy.js?v=6.4.0';
+import {Catalogue,words} from './catalogue.js?v=6.4.1';
+import {sceneWords} from './scene-copy.js?v=6.4.1';
 import {previewHand} from './glass-model.js?v=5.18.1';
 import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=6.0.0';
 import {createTopicFace,faceLabel} from './cube-art.js?v=6.0.0';
@@ -34,7 +35,7 @@ import {startCameraStream} from './camera-stream.js?v=5.18.1';
 import {VisionBoot} from './vision-boot.js?v=5.18.1';
 import {transmissionMatch,transmissionPreview} from './offline-model.js?v=5.22.0';
 import {ChapterView} from './chapter-view.js?v=5.18.1';
-import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=6.4.0';
+import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=6.4.1';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=INTERACTIVE_SCENES,requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene')==='offline'?'about':params.get('scene');
 $('felt-brand').append(createFeltMark('compact'));
 const data=new DataService(),catalogue=new Catalogue(),renderer=new Renderer($('stage'));
@@ -196,9 +197,7 @@ function screenHands(){
  const hands=ui.hands.map(hand=>{const tip=$('sources-dialog').open&&hand.pinch&&hand.landmarks?.[8]?{...hand,x:(hand.landmarks[4].x+hand.landmarks[8].x)/2,y:(hand.landmarks[4].y+hand.landmarks[8].y)/2}:hand,p=menuPointer(tip,renderer.geometry($('camera').videoWidth/$('camera').videoHeight||16/9),innerWidth,innerHeight);return {...p,x:p.x*innerWidth,y:p.y*innerHeight};});
  const preferred=preferredControlHand(hands);return preferred?[preferred,...hands.filter(h=>h.id!==preferred.id)]:hands;
 }
-function drawCursor(hand,progress=0,highlight=false,dragging=false){
- const cursor=$('hand-cursor');cursor.hidden=!hand;if(!hand)return;cursor.style.transform=`translate(${hand.x-56}px,${hand.y-56}px)`;cursor.dataset.dwelling=String(highlight);cursor.dataset.dragging=String(dragging);cursor.querySelector('.cursor-ring').style.strokeDashoffset=276.46*(1-progress);
-}
+function drawCursor(hand,progress=0,highlight=false,dragging=false){drawHandCursor($('hand-cursor'),hand,progress,highlight,dragging);}
 function handControls(dt,hands){
  if(['scene-transition','scene-return','about-exit'].includes(ui.state)||ui.state==='active'&&!(ui.phoneMode&&!ui.phoneSample?.ready)){dwellTargets.cancel();toolbar.update(null);drawCursor(null);return {consumed:false,changed:false};}
  const tools=toolbar.getTargets();if(ui.state==='phone-pair'||ui.state==='active'&&ui.phoneMode&&!ui.phoneSample?.ready)for(const button of [phonePair.retry,phonePair.hands])if(!button.hidden){const r=button.getBoundingClientRect();tools.push({id:button.id,priority:100,left:r.left-24,right:r.right+24,top:r.top-24,bottom:r.bottom+24});}if(!$('story-skip').hidden){const r=$('story-skip').getBoundingClientRect();tools.push({id:'story-skip',priority:100,left:r.left-24,right:r.right+24,top:r.top-24,bottom:r.bottom+24});}const targets=[...tools,...(ui.state==='arrival'&&!$('sources-dialog').open?arrival.getTargets():[])],dwell=dwellTargets.update(dt,hands,targets);

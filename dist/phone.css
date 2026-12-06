@@ -2,9 +2,13 @@
 
 .phone-pair .phone-hands{display:block;background:transparent;color:#aaa;border:0;padding:12px 0;font-size:14px;margin-top:18px;text-decoration:underline;text-underline-offset:5px}
 
-.phone-pair[data-scene=hold]{background:#fff;color:#111}.phone-pair[data-scene=hold] button{background:#111;color:#fff}.phone-pair[data-scene=hold] .phone-pair-copy>p[role=status]{color:#666}
+.phone-pair[data-scene=hold]{background:#fff;color:#111}.phone-pair[data-scene=hold] #phone-retry{background:#111;color:#fff}.phone-pair[data-scene=hold] .phone-pair-copy>p[role=status]{color:#666}
 .phone-controller[data-mode=hold]{background:#fafaf8;color:#111}.phone-controller[data-mode=hold] .blow-ring{display:none}.phone-controller[data-mode=hold] button{background:#111;color:#fff;border-color:#111}.phone-controller[data-mode=hold] #phone-platform{width:min(90vw,500px);height:min(48svh,500px);display:block;flex-shrink:0}.phone-controller[data-mode=hold] h1{margin:12px 0;font-size:clamp(28px,7vw,38px)}.phone-controller[data-mode=hold] #phone-hint{font-size:13px;margin:6px 0}.phone-controller[data-mode=hold] #phone-status{color:#666}.phone-controller #phone-recenter{font-size:12px;background:transparent;color:inherit;border:0;padding:12px;margin:0}.phone-controller[data-mode=hold][data-running=true] #phone-hint{display:none}.phone-controller[data-mode=hold][data-running=true] #phone-platform{height:66svh}.phone-controller[data-mode=hold][data-running=true] h1{display:none}
 
 .phone-controller[data-mode=hold] main{padding-top:84px;padding-bottom:max(12px,env(safe-area-inset-bottom));justify-content:center}.phone-controller[data-mode=hold][data-running=true] #phone-platform{height:min(66svh,560px)}.phone-controller[data-mode=hold][data-running=true] main{gap:0}
 
 .phone-pair[data-scene=hold] .phone-hands{background:transparent;color:#555}.phone-pair .phone-hands:focus-visible{outline:1px solid currentColor;outline-offset:7px}.phone-pair .phone-hands:hover{color:inherit;background:transparent}
+
+/* The fallback is always a text action; themes and dwell cannot invert it. */
+#phone-pair #phone-hands,#phone-pair #phone-hands:is(:hover,:active,:focus-visible,[data-dwelling="true"]){appearance:none;background:none;background-image:none;color:inherit;box-shadow:none;filter:none;mix-blend-mode:normal;opacity:.7}
+#phone-pair #phone-hands::before,#phone-pair #phone-hands::after{content:none}

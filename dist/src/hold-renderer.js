@@ -1,6 +1,6 @@
-import {HoldWall} from './hold-wall.js?v=6.4.0';
-import {HoldPlatform,platformPoint,platformProject} from './hold-platform.js?v=6.4.0';
-import {createNumeralSolid} from './numeral-solid.js?v=6.4.0';
+import {HoldWall} from './hold-wall.js?v=6.4.1';
+import {HoldPlatform,platformPoint,platformProject} from './hold-platform.js?v=6.4.1';
+import {createNumeralSolid} from './numeral-solid.js?v=6.4.1';
 const font='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export class HoldSurface{

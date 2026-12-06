@@ -47,7 +47,7 @@ export class HoldPlatform{
    const axis=ox<oz?'x':'z',overlap=Math.min(ox,oz),sign=(axis==='x'?dx:dz)>=0?1:-1,v=axis==='x'?'vx':'vz',ia=1/(a.mass||1),ib=1/(b.mass||1),inverse=ia+ib,push=Math.min(.045,overlap*.36)/inverse;a[axis]-=push*ia*sign;b[axis]+=push*ib*sign;
    const rel=(b[v]-a[v])*sign;if(rel<0){const impulse=-1.08*rel/inverse;a[v]-=impulse*ia*sign;b[v]+=impulse*ib*sign;}
   }
-  for(const b of this.bodies)if(b.fallen&&!b.imprinted&&b.y<-.40){b.imprinted=true;this.imprints.push({id:b.id,value:b.value,label:b.label,cardId:b.cardId,at:this.time});}
+  for(const b of this.bodies)if(b.fallen&&!b.imprinted&&b.y<-.40){b.imprinted=true;this.imprints.push({id:b.id,value:b.value,label:b.label,cardId:b.cardId,mass:b.mass,at:this.time});}
   this.bodies=this.bodies.filter(b=>b.y>-3.5);
  }
  snapshot(){return {type:'platform',time:this.time,tilt:{...this.tilt},load:{...this.load},spilled:this.spilled,bodies:this.bodies.map(({id,x,z,y,w,d,h,mass,value,label,fallen})=>({id,x,z,y,w,d,h,mass,value,label,fallen}))};}

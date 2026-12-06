@@ -1,4 +1,4 @@
-import {earthLand} from './earth-land.js?v=6.4.0';
+import {earthLand} from './earth-land.js?v=6.4.1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
 export class DataEarth{
