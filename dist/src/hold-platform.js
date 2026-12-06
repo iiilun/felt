@@ -15,14 +15,14 @@ export function datumShape(card,cards=[card]){
 // supported data and landing impulses can tip it independently of the phone.
 export class HoldPlatform{
  constructor(){this.reset();}
- reset(){this.bodies=[];this.time=0;this.spawnClock=0;this.nextId=0;this.tilt={x:0,z:0};this.command={x:0,z:0};this.phone={x:0,z:0};this.angular={x:0,z:0};this.load={x:0,z:0,mass:0};this.spilled=0;this.accumulator=0;this.impact=0;}
+ reset(){this.bodies=[];this.imprints=[];this.time=0;this.spawnClock=0;this.nextId=0;this.tilt={x:0,z:0};this.command={x:0,z:0};this.phone={x:0,z:0};this.angular={x:0,z:0};this.load={x:0,z:0,mass:0};this.spilled=0;this.accumulator=0;this.impact=0;}
  update(dt,tilt={x:0,z:0},cards=[]){
   if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(.08,dt);for(const a of ['x','z'])this.command[a]=Number.isFinite(tilt[a])?clamp(tilt[a],-.65,.65):0;
   this.accumulator+=dt;while(this.accumulator>=1/120){this.step(1/120,cards);this.accumulator-=1/120;}
  }
  spawn(cards){
   if(!cards.length||this.bodies.length>=75)return;const id=this.nextId++,card=cards[id%cards.length],shape=datumShape(card,cards),characters=[...String(card.value)].length;
-  const h=.26*shape.scale,w=clamp(characters*.105,.30,.76)*shape.scale,d=.13*shape.scale;
+  const h=.26*shape.scale,w=clamp(characters*.105,.30,.76)*shape.scale,d=.043*shape.scale;
   this.bodies.push({id,cardId:card.id,value:String(card.value),label:card.fieldLabel||card.label||'',...shape,x:(hash(id+4)-.5)*1.40,z:(hash(id+17)-.5)*1.35,y:1.85+hash(id+8)*.35,vx:0,vy:0,vz:0,w,d,h,spin:0,grounded:false,fallen:false});
  }
  step(dt,cards){
@@ -47,6 +47,7 @@ export class HoldPlatform{
    const axis=ox<oz?'x':'z',overlap=Math.min(ox,oz),sign=(axis==='x'?dx:dz)>=0?1:-1,v=axis==='x'?'vx':'vz',ia=1/(a.mass||1),ib=1/(b.mass||1),inverse=ia+ib,push=Math.min(.045,overlap*.36)/inverse;a[axis]-=push*ia*sign;b[axis]+=push*ib*sign;
    const rel=(b[v]-a[v])*sign;if(rel<0){const impulse=-1.08*rel/inverse;a[v]-=impulse*ia*sign;b[v]+=impulse*ib*sign;}
   }
+  for(const b of this.bodies)if(b.fallen&&!b.imprinted&&b.y<-.40){b.imprinted=true;this.imprints.push({id:b.id,value:b.value,label:b.label,cardId:b.cardId,at:this.time});}
   this.bodies=this.bodies.filter(b=>b.y>-3.5);
  }
  snapshot(){return {type:'platform',time:this.time,tilt:{...this.tilt},load:{...this.load},spilled:this.spilled,bodies:this.bodies.map(({id,x,z,y,w,d,h,mass,value,label,fallen})=>({id,x,z,y,w,d,h,mass,value,label,fallen}))};}

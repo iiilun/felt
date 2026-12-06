@@ -1,5 +1,5 @@
-import {phonePeerOptions} from './phone-ice.js?v=6.3.1';
-import {TiltSignal} from './tilt-controller.js?v=6.3.1';
+import {phonePeerOptions} from './phone-ice.js?v=6.4.0';
+import {TiltSignal} from './tilt-controller.js?v=6.4.0';
 const clamp=v=>Math.max(0,Math.min(1,v));
 export class BreathSignal{
  constructor(){this.reset();}reset(){this.seq=-1;this.at=-Infinity;this.target=0;this.value=0;this.ready=false;}
@@ -9,7 +9,8 @@ export class BreathSignal{
 const loaded=new Map();
 export function loadLibrary(file,key){if(globalThis[key])return Promise.resolve(globalThis[key]);if(loaded.has(key))return loaded.get(key);const promise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('../vendor/'+file,import.meta.url);const timer=setTimeout(()=>{loaded.delete(key);script.remove();reject(Error('Library timed out'));},12000);script.onload=()=>{clearTimeout(timer);resolve(globalThis[key]);};script.onerror=()=>{clearTimeout(timer);loaded.delete(key);reject(Error('Library unavailable'));};document.head.append(script);});loaded.set(key,promise);return promise;}
 export function controllerUrl(id,key,lang,base=new URL('../controller.html',import.meta.url),scene='breathe'){const url=new URL(base);url.hash=new URLSearchParams({h:id,k:key,l:lang,s:scene}).toString();return url.href;}
-export function drawPairCode(canvas,url){const code=globalThis.qrcode(0,'M');code.addData(url);code.make();const n=code.getModuleCount(),unit=6,margin=4;canvas.width=canvas.height=(n+margin*2)*unit;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(code.isDark(y,x))ctx.fillRect((x+margin)*unit,(y+margin)*unit,unit,unit);}
+export const pairCodePalette=light=>({background:light?'#000':'#fff',modules:light?'#fff':'#000'});
+export function drawPairCode(canvas,url,{light=false}={}){const code=globalThis.qrcode(0,'M');code.addData(url);code.make();const n=code.getModuleCount(),unit=6,margin=4,palette=pairCodePalette(light);canvas.width=canvas.height=(n+margin*2)*unit;const ctx=canvas.getContext('2d');ctx.fillStyle=palette.background;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle=palette.modules;for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(code.isDark(y,x))ctx.fillRect((x+margin)*unit,(y+margin)*unit,unit,unit);}
 export class PhoneHost{
  constructor(){this.signal=new BreathSignal();this.generation=0;this.status='idle';}
  async start(lang='en',scene='breathe'){

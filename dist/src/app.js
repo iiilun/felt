@@ -1,15 +1,16 @@
-import {PhoneHost} from './phone-link.js?v=6.3.1';
-import {PhonePairView} from './phone-view.js?v=6.3.1';
+import {sceneFinished} from './hold-wall.js?v=6.4.0';
+import {PhoneHost} from './phone-link.js?v=6.4.0';
+import {PhonePairView} from './phone-view.js?v=6.4.0';
 import {openingStories,aboutStories} from './felt-copy.js?v=6.1.3';
 import {createFeltMark} from './felt-brand.js?v=6.0.0';
 import {dictionary,languages,locales} from './i18n.js?v=5.18.1';
 import {clamp,pointToScreen} from './math.js?v=5.18.1';
 import {DataService} from './data.js?v=6.0.0';
-import {Renderer,demoPose} from './renderer.js?v=6.3.1';
+import {Renderer,demoPose} from './renderer.js?v=6.4.0';
 import {BodyTracker} from './interaction.js?v=5.18.1';
 import {copy,icon,icons,experienceMetric,facts,displayYear} from './experience.js?v=5.18.1';
-import {Catalogue,words} from './catalogue.js?v=6.3.1';
-import {sceneWords} from './scene-copy.js?v=6.3.1';
+import {Catalogue,words} from './catalogue.js?v=6.4.0';
+import {sceneWords} from './scene-copy.js?v=6.4.0';
 import {previewHand} from './glass-model.js?v=5.18.1';
 import {faceAtPoint,menuPointer,menuCopy} from './menu-view.js?v=6.0.0';
 import {createTopicFace,faceLabel} from './cube-art.js?v=6.0.0';
@@ -33,7 +34,7 @@ import {startCameraStream} from './camera-stream.js?v=5.18.1';
 import {VisionBoot} from './vision-boot.js?v=5.18.1';
 import {transmissionMatch,transmissionPreview} from './offline-model.js?v=5.22.0';
 import {ChapterView} from './chapter-view.js?v=5.18.1';
-import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=6.3.1';
+import {chapterCopy,resolveChapterFacts} from './chapter-copy.js?v=6.4.0';
 const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),topics=INTERACTIVE_SCENES,requestedScene=params.get('scene')==='vacant'?'breathe':params.get('scene')==='offline'?'about':params.get('scene');
 $('felt-brand').append(createFeltMark('compact'));
 const data=new DataService(),catalogue=new Catalogue(),renderer=new Renderer($('stage'));
@@ -277,7 +278,7 @@ function tick(now){
   if(ui.alignment.done)activate();
  }else if(ui.state==='active'){
   if(present&&!phonePaused&&!(ui.demo&&params.get('still')==='1'))ui.elapsed+=pageDt;coach(present);
-  if(!present&&now-ui.tracker.lastBody>10000)menu();else if(ui.elapsed>=45)finish();
+  if(!present&&now-ui.tracker.lastBody>10000)menu();else if(sceneFinished(ui.scene,ui.elapsed,renderer.holdSurface.complete))finish(ui.scene==='hold'?'wall-full':'time');
  }else if(ui.state==='result'){const chapter=chapterView.update(ui.demo&&params.get('chapterStill')==='1'?0:pageDt);if(chapter.done&&!(ui.demo&&params.get('result')==='1')){returnToCube();requestAnimationFrame(tick);return;}}
  if(['idle','loading'].includes(ui.state)){const spin=ui.cube.update(dt,[]);$('cube').style.transform=`rotateZ(-7deg) rotateX(${spin.pitch}deg) rotateY(${spin.yaw}deg)`;}
  const paused=$('sources-dialog').open||controls.consumed||!present||phonePaused||ui.state==='result'||ui.demo&&params.get('still')==='1';

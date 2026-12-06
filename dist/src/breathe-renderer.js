@@ -1,4 +1,4 @@
-import {DataEarth} from './earth-model.js?v=6.3.1';
+import {DataEarth} from './earth-model.js?v=6.4.0';
 import {locales} from './i18n.js?v=5.18.1';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -37,7 +37,7 @@ export class BreatheSurface{
    paint.direction=/[\u0600-\u06ff]/.test(atom.text)?'rtl':'ltr';paint.textAlign=paint.direction==='rtl'?'right':'left';paint.fillText(atom.text,x+(paint.direction==='rtl'?width-4:4),y+stride*.5);
    sprites.push({...atom,x:x*ratio,y:y*ratio,width:width*ratio,height:stride*ratio,drawWidth:width,drawHeight:stride});x+=width+3;
   }
-  const haze=document.createElement('canvas');haze.width=canvas.width;haze.height=canvas.height;const hc=haze.getContext('2d');hc.filter=`blur(${2.5*ratio}px)`;hc.drawImage(canvas,0,0);
+  const haze=document.createElement('canvas');haze.width=canvas.width;haze.height=canvas.height;const hc=haze.getContext('2d');hc.filter=`blur(${4.0*ratio}px)`;hc.drawImage(canvas,0,0);
   this.atlas={canvas,haze,sprites,ratio};
   this.references=impactCards(cards).sort((a,b)=>(a.activityPriority??2)-(b.activityPriority??2));
   this.spriteById=new Map(sprites.map(sprite=>[sprite.cardId,sprite]));
@@ -77,13 +77,16 @@ export class BreatheSurface{
   ctx.save();ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=true;
   const shade=ctx.createRadialGradient(cx-r*.35,cy-r*.42,r*.07,cx,cy,r);shade.addColorStop(0,'#181a1c');shade.addColorStop(.68,'#090a0c');shade.addColorStop(1,'#010102');
   ctx.fillStyle=shade;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffffff15';ctx.lineWidth=.8;ctx.stroke();
+  const anchor=reference.current?this.anchorLayout(ctx,c,reference.current):null;
   const particles=this.globe.positions();particles.sort((a,b)=>a.z-b.z);
   for(const p of particles){
    const q=p.x*p.x+p.y*p.y;if(p.z<0&&q<1)continue;if(q<1&&p.z<Math.sqrt(Math.max(0,1-q))-.018)continue;
    const sprite=this.spriteById.get(p.factId)||sprites[0];if(!sprite)continue;
-   const perspective=1+p.z*.045,scale=(.56+.44*clamp(p.z,0,1))*Math.min(1.1,h/800)*(1+Math.min(p.lift,.9)*.24),dw=sprite.drawWidth*scale,dh=sprite.drawHeight*scale,x=cx+p.x*r*perspective,y=cy-p.y*r*perspective;
-   if(p.lift>.08){ctx.globalAlpha=Math.min(.24,p.lift*.18);ctx.drawImage(haze,sprite.x,sprite.y,sprite.width,sprite.height,x-dw*.9,y-dh*.9,dw*1.8,dh*1.8);}
-   ctx.globalAlpha=p.lift>.08?clamp(.42+p.z*.08,.24,.70):clamp(.18+.64*Math.max(0,p.z),.12,.95);
+   const perspective=1+p.z*.045,scale=(.56+.44*clamp(p.z,0,1))*Math.min(1.1,h/800)*(1+Math.min(p.lift,.9)*.24)*(p.layer===0?1:p.layer===1?.86:.73),dw=sprite.drawWidth*scale,dh=sprite.drawHeight*scale,x=cx+p.x*r*perspective,y=cy-p.y*r*perspective;
+   if(x+dw*1.4<0||x-dw*1.4>w||y+dh*1.4<0||y-dh*1.4>h)continue;
+   const quiet=p.lift>.08&&anchor?1-.86*ease(1-Math.abs((x-cx)/(w*.32)))*ease((y-anchor.top+30)/80):1;
+   if(p.lift>.08){ctx.globalAlpha=Math.min(.36,p.lift*.24)*quiet;ctx.drawImage(haze,sprite.x,sprite.y,sprite.width,sprite.height,x-dw*1.25,y-dh*1.25,dw*2.5,dh*2.5);}
+   ctx.globalAlpha=p.lift>.08?clamp(.42+p.z*.08,.24,.70)*quiet:clamp(.18+.64*Math.max(0,p.z),.12,.95)*(p.layer===0?1:.52);
    ctx.drawImage(canvas,sprite.x,sprite.y,sprite.width,sprite.height,x-dw*.5,y-dh*.5,dw,dh);
   }
   this.paintAnchor(ctx,c,reference.current,(reference.opacity??1)*.94);ctx.restore();
