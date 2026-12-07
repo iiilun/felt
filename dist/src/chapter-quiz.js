@@ -17,12 +17,22 @@ const specifications={
  thirst:{id:'thirst-world-drinking-water-deaths-2019',values:[5000,30000,90000]},
  breathe:{id:'breathe-world-air-deaths-2019',values:[100000,500000,1000000]}
 };
+// Keep the magnitude selected by the answer for every estimate and reveal.
+// Formatting each number compactly on its own silently changes K/M/B or 萬/億.
+export function quizNumberScale(truth,language='en'){
+ const locale=locales[language]||locales.en,compact=new Intl.NumberFormat(locale,{notation:'compact',maximumFractionDigits:8}),parts=compact.formatToParts(truth),token=parts.find(p=>p.type==='compact')?.value;
+ let divisor=1;
+ if(token)for(let exponent=1;exponent<=15;exponent++)if(compact.formatToParts(10**exponent).some(p=>p.type==='compact'&&p.value===token)){divisor=10**exponent;break;}
+ const first=parts.findIndex(p=>p.type==='integer'),last=parts.findLastIndex(p=>['integer','group','decimal','fraction'].includes(p.type)),prefix=parts.slice(0,first).map(p=>p.value).join(''),suffix=parts.slice(last+1).map(p=>p.value).join('');
+ const number=new Intl.NumberFormat(locale,{maximumFractionDigits:8});
+ return {divisor,prefix,suffix,format:value=>prefix+number.format(value/divisor)+suffix};
+}
 export function createChapterQuiz(fact,scene,language='en'){
  const spec=specifications[scene],truth=fact?.rawValue??fact?.value;if(!spec||!Number.isFinite(truth)||truth<=0)return null;
  const copy=quizCopy[language]||quizCopy.en,values=spec.id===fact.id&&spec.values.every(v=>v<truth*.25)?spec.values:[.02,.07,.18].map(f=>truth*f);
- const format=new Intl.NumberFormat(locales[language]||locales.en,{notation:'compact',maximumFractionDigits:1});
+ const format=quizNumberScale(truth,language);
  const unit=typeof fact.unit==='object'?fact.unit[language]||fact.unit.en:fact.unit||'';
- return {question:spec.id===fact.id?copy[scene]:copy.generic,detail:spec.id===fact.id?'':fact.label,unit,truth,fact,copy,options:values.map((value,index)=>({id:'quiz:'+index,value,label:format.format(value)}))};
+ return {question:spec.id===fact.id?copy[scene]:copy.generic,detail:spec.id===fact.id?'':fact.label,unit,truth,answerLabel:format.format(truth),scale:{divisor:format.divisor,prefix:format.prefix,suffix:format.suffix},fact,copy,options:values.map((value,index)=>({id:'quiz:'+index,value,label:format.format(value)}))};
 }
 export function quizPhase(elapsed){const t=QUIZ_TIMING;if(elapsed<t.reject)return {phase:'reject',phaseElapsed:elapsed,phaseProgress:elapsed/t.reject};if(elapsed<t.reject+t.reveal)return {phase:'truth',phaseElapsed:elapsed-t.reject,phaseProgress:(elapsed-t.reject)/t.reveal};if(elapsed<QUIZ_DURATION-t.exit)return {phase:'truth-hold',phaseElapsed:elapsed-t.reject-t.reveal,phaseProgress:(elapsed-t.reject-t.reveal)/t.read};return {phase:'truth-exit',phaseElapsed:Math.max(0,elapsed-QUIZ_DURATION+t.exit),phaseProgress:Math.min(1,(elapsed-QUIZ_DURATION+t.exit)/t.exit)};}
 // Only one palm owns a dwell. Brief gesture noise/loss pauses progress instead

@@ -1,5 +1,5 @@
-import {createChapterQuiz,quizPhase,QUIZ_DURATION} from './chapter-quiz.js?v=6.5.0';
-import {ChapterQuizView} from './chapter-quiz-view.js?v=6.5.1';
+import {createChapterQuiz,quizPhase,QUIZ_DURATION} from './chapter-quiz.js?v=6.5.2';
+import {ChapterQuizView} from './chapter-quiz-view.js?v=6.5.2';
 import {ChapterPile} from './chapter-pile.js?v=5.18.1';
 import {locales,dictionary} from './i18n.js?v=5.18.1';
 import {readingPages,readingTiming} from './reading.js?v=5.18.1';
@@ -48,7 +48,7 @@ export class ChapterSequence{
     const index=this.pages.findIndex(page=>this.elapsed<page.start+page.duration),page=this.pages[Math.max(0,index)],local=this.elapsed-page.start,progress=page.typingDuration?clamp(local/page.typingDuration,0,1):1,count=this.reducedMotion?page.graphemes.length:Math.max(1,Math.ceil(page.graphemes.length*progress));
     return {...base,phase:'story',pageIndex:Math.max(0,index),pageCount:this.pages.length,fullText:page.text,localElapsed:local,phaseProgress:this.elapsed/this.storyDuration,visibleText:page.graphemes.slice(0,count).join(''),typedCount:count,typeDone:progress>=1,opacity:this.reducedMotion?1:Math.min(index===0?1:smooth(local/.22),1-smooth((local-page.duration+.28)/.28))};
    }
-   if(this.quiz){const local=this.elapsed-this.storyDuration;return {...base,quiz:this.quiz,selectedIndex:this.quizSelection,truthValue:chapterNumber(this.quiz.fact,this.language),localElapsed:local,...(this.quizSelection===null?{phase:'quiz',phaseElapsed:0,phaseProgress:0}:done?{phase:'done',phaseProgress:1}:quizPhase(local))};}
+   if(this.quiz){const local=this.elapsed-this.storyDuration;return {...base,quiz:this.quiz,selectedIndex:this.quizSelection,truthValue:this.quiz.answerLabel,localElapsed:local,...(this.quizSelection===null?{phase:'quiz',phaseElapsed:0,phaseProgress:0}:done?{phase:'done',phaseProgress:1}:quizPhase(local))};}
    return this.pileSnapshot(base,this.elapsed-this.storyDuration,done,0);
   }
   if(this.mode==='outro'){

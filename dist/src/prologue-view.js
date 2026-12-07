@@ -1,7 +1,7 @@
 import {createFeltMark,FELT_INK,FELT_WORDMARK_PATH} from './felt-brand.js?v=6.0.0';
 import {prologueCopy,PROLOGUE_LOCALES,prologueLanguage} from './prologue-copy.js?v=6.0.0';
 import {aboutStories} from './felt-copy.js?v=6.1.3';
-import {ChapterSprites} from './chapter-view.js?v=5.18.1';
+import {ChapterSprites} from './chapter-view.js?v=6.5.2';
 
 const NS='http://www.w3.org/2000/svg',sides=['front','back','right','left','top','bottom'];
 function node(doc,tag,className){const element=doc.createElement(tag);if(className)element.className=className;return element;}

@@ -14,7 +14,7 @@ test('all five questions and all three estimates preserve the same sourced obser
  const space=createChapterQuiz(resolveChapterFacts(cat.cards('space','zh'),'space')[0],'space','zh');assert.match(space.question,/最高估計/);assert.equal(space.truth,3400000000);
 });
 test('every choice reveals the identical full answer only after selection and an explicit rejection beat',()=>{
- for(const scene of scenes)for(const index of [0,1,2]){const fact=resolveChapterFacts(cat.cards(scene,'en'),scene)[0],s=new ChapterSequence();s.startIntro({scene,facts:[fact]});assert.equal(s.answerQuiz(index),false);s.skipStory();const initial=s.snapshot();assert.equal(initial.phase,'quiz');assert.equal(initial.done,false);assert.equal(advance(s,100).elapsed,initial.elapsed);assert.equal(s.answerQuiz(index),true);assert.equal(s.answerQuiz((index+1)%3),false);assert.equal(s.snapshot().phase,'reject');assert.equal(s.snapshot().selectedIndex,index);assert.equal(advance(s,QUIZ_TIMING.reject+.02).phase,'truth');assert.equal(s.snapshot().truthValue,new Intl.NumberFormat('en-US').format(fact.rawValue));assert.equal(advance(s,QUIZ_TIMING.reveal+.02).phase,'truth-hold');assert.equal(advance(s,QUIZ_DURATION).done,true);}
+ for(const scene of scenes)for(const index of [0,1,2]){const fact=resolveChapterFacts(cat.cards(scene,'en'),scene)[0],s=new ChapterSequence();s.startIntro({scene,facts:[fact]});assert.equal(s.answerQuiz(index),false);s.skipStory();const initial=s.snapshot();assert.equal(initial.phase,'quiz');assert.equal(initial.done,false);assert.equal(advance(s,100).elapsed,initial.elapsed);assert.equal(s.answerQuiz(index),true);assert.equal(s.answerQuiz((index+1)%3),false);assert.equal(s.snapshot().phase,'reject');assert.equal(s.snapshot().selectedIndex,index);assert.equal(advance(s,QUIZ_TIMING.reject+.02).phase,'truth');assert.equal(s.snapshot().truthValue,createChapterQuiz(fact,scene,'en').answerLabel);assert.equal(advance(s,QUIZ_TIMING.reveal+.02).phase,'truth-hold');assert.equal(advance(s,QUIZ_DURATION).done,true);}
 });
 test('skip, reduced motion and zero/invalid clocks cannot bypass waiting for an actual answer',()=>{
  const s=new ChapterSequence({reducedMotion:true}),fact=resolveChapterFacts(cat.cards('hold','zh'),'hold')[0];s.startIntro({scene:'hold',language:'zh',text:'完整的說明',facts:[fact]});s.skipStory();for(const dt of [0,-1,NaN,Infinity,999])assert.equal(s.update(dt).phase,'quiz');for(const i of [-1,3,1.5,null,NaN])assert.equal(s.answerQuiz(i),false);assert.equal(s.answerQuiz(2),true);s.reset();assert.equal(s.quiz,null);assert.equal(s.quizSelection,null);
@@ -32,4 +32,12 @@ test('circular selection tolerates brief gesture noise, uses one palm and commit
 });
 test('circle corners, leaving the target and sustained tracking loss cannot select accidentally',()=>{
  const d=new QuizDwell();assert.equal(d.update(.1,[{...palm,x:175,y:175}],targets).index,null);d.update(0,[palm],targets);for(let i=0;i<20;i++)d.update(.05,[palm],targets);assert.equal(d.update(.05,[{...palm,x:300}],targets).index,1);assert.equal(d.active.elapsed,0);for(let i=0;i<6;i++)d.update(.05,[],targets);assert.equal(d.active,null);
+});
+
+test('each question retains one magnitude across estimates and the real answer',()=>{
+ const quiz=(scene,lang)=>createChapterQuiz(resolveChapterFacts(cat.cards(scene,lang),scene)[0],scene,lang);
+ assert.deepEqual(quiz('hold','zh').options.map(o=>o.label),['0.1億','0.5億','1億']);assert.equal(quiz('hold','zh').answerLabel,'7.08億');
+ assert.deepEqual(quiz('space','zh').options.map(o=>o.label),['1億','3億','7億']);assert.equal(quiz('space','zh').answerLabel,'34億');
+ assert.deepEqual(quiz('space','en').options.map(o=>o.label),['0.1B','0.3B','0.7B']);assert.equal(quiz('space','en').answerLabel,'3.4B');
+ for(const lang of Object.keys(quizCopy))for(const scene of scenes){const q=quiz(scene,lang);for(const text of [...q.options.map(o=>o.label),q.answerLabel]){assert.ok(text.startsWith(q.scale.prefix));assert.ok(text.endsWith(q.scale.suffix));}assert.equal(q.truth,q.fact.rawValue);}
 });

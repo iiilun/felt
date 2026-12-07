@@ -1,4 +1,4 @@
-import {QuizDwell} from './chapter-quiz.js?v=6.5.0';
+import {QuizDwell} from './chapter-quiz.js?v=6.5.2';
 const clamp=t=>Math.max(0,Math.min(1,t)),ease=t=>1-(1-clamp(t))**3;
 const family=language=>language==='ar'?'"Noto Sans Arabic",Arial,sans-serif':'"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR",sans-serif';
 export class ChapterQuizView{
