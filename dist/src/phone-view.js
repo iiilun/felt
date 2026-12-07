@@ -1,4 +1,4 @@
-import {drawPairCode} from './phone-link.js?v=6.5.2';
+import {drawPairCode} from './phone-link.js?v=6.5.3';
 import {holdPhoneCopy} from './hold-phone-copy.js?v=6.4.2';
 import {phoneCopy} from './phone-copy.js?v=6.5.2';
 export class PhonePairView{

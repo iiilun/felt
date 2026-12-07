@@ -4,7 +4,7 @@ import {phonePeerOptions,phoneIceConfig} from '../dist/src/phone-ice.js';
 import {controllerUrl} from '../dist/src/phone-link.js';
 const config={iceServers:[{urls:['turn:relay.example.test:3478','turn:relay.example.test:3478?transport=tcp'],username:'exhibition',credential:'client-only-credential'}]};
 test('exhibition TURN settings travel only in the pairing fragment and preserve the provider configuration',()=>{
- const url=new URL(controllerUrl('peer','token','zh','https://example.test/felt/controller.html','hold',config));assert.equal(url.search,'');assert.ok(!url.pathname.includes('credential'));assert.deepEqual(decodePhoneRelay(new URLSearchParams(url.hash.slice(1)).get('r')),config);assert.deepEqual(decodePhoneRelay(encodePhoneRelay(config)),config);
+ const url=new URL(controllerUrl('peer','token','zh','https://example.test/felt/controller.html','hold',config));assert.deepEqual([...url.searchParams],[['v','6.5.3']]);assert.ok(!url.pathname.includes('credential'));assert.deepEqual(decodePhoneRelay(new URLSearchParams(url.hash.slice(1)).get('r')),config);assert.deepEqual(decodePhoneRelay(encodePhoneRelay(config)),config);
 });
 test('invalid relay payloads cannot become arbitrary fetch destinations or leak provider API keys',()=>{
  for(const value of [null,{},'invalid',{iceServers:[]},{iceServers:[{urls:'https://example.test?apiKey=secret',username:'a',credential:'b'}]},{iceServers:[{urls:'turn:example.test:3478',username:'a'}]}])assert.throws(()=>validatePhoneRelay(value));for(const encoded of ['broken','a'.repeat(2401),btoa('{"apiKey":"private"}')])assert.equal(decodePhoneRelay(encoded),null);

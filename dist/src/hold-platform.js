@@ -1,3 +1,4 @@
+export const HOLD_PLATFORM_HALF_SIZE=1.22;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hash=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n);};
 export function dataMagnitude(card){
@@ -22,25 +23,25 @@ export class HoldPlatform{
  }
  spawn(cards){
   if(!cards.length||this.bodies.length>=75)return;const id=this.nextId++,card=cards[id%cards.length],shape=datumShape(card,cards),characters=[...String(card.value)].length;
-  const h=.26*shape.scale,w=clamp(characters*.105,.30,.76)*shape.scale,d=.043*shape.scale;
+  const h=.312*shape.scale,w=clamp(characters*.126,.36,.912)*shape.scale,d=.016*shape.scale;
   this.bodies.push({id,cardId:card.id,value:String(card.value),label:card.fieldLabel||card.label||'',...shape,x:(hash(id+4)-.5)*1.40,z:(hash(id+17)-.5)*1.35,y:1.85+hash(id+8)*.35,vx:0,vy:0,vz:0,w,d,h,spin:0,grounded:false,fallen:false});
  }
  step(dt,cards){
   this.time+=dt;this.spawnClock+=dt;const interval=Math.max(.45,.94-this.time*.008);if(this.spawnClock>=interval){this.spawnClock-=interval;this.spawn(cards);}
   const load={x:0,z:0,mass:0};for(const b of this.bodies)if(!b.fallen&&b.grounded){const mass=b.mass||1;load.x+=mass*b.x;load.z+=mass*b.z;load.mass+=mass;}this.load=load;
-  const inertia=1.8+load.mass*.035,k=1-Math.exp(-dt/.11);
+  const inertia=1.8*HOLD_PLATFORM_HALF_SIZE**2+load.mass*.035,k=1-Math.exp(-dt/.11);
   for(const a of ['x','z']){this.phone[a]+=(this.command[a]-this.phone[a])*k;const torque=18*this.phone[a]+.75*load[a]-8*this.tilt[a]-4.6*this.angular[a];this.angular[a]+=torque/inertia*dt;this.tilt[a]+=this.angular[a]*dt;if(Math.abs(this.tilt[a])>.61){this.tilt[a]=clamp(this.tilt[a],-.61,.61);if(this.angular[a]*this.tilt[a]>0)this.angular[a]*=.25;}}
   this.impact*=Math.exp(-dt*3.5);const gx=6.8*Math.sin(this.tilt.x),gz=6.8*Math.sin(this.tilt.z),gy=6.8*Math.cos(this.tilt.x)*Math.cos(this.tilt.z);
   this.bodies.sort((a,b)=>a.y-b.y);
   for(let i=0;i<this.bodies.length;i++){
    const b=this.bodies[i],oldBottom=b.y-b.h/2;b.grounded=false;b.vx+=gx*dt;b.vz+=gz*dt;b.vy-=gy*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;
-   let floor=-Infinity;if(!b.fallen&&Math.abs(b.x)<1+b.w*.18&&Math.abs(b.z)<1+b.d*.18)floor=0;
+   let floor=-Infinity;if(!b.fallen&&Math.abs(b.x)<HOLD_PLATFORM_HALF_SIZE+b.w*.18&&Math.abs(b.z)<HOLD_PLATFORM_HALF_SIZE+b.d*.18)floor=0;
    for(let j=0;j<i&&!b.fallen;j++){const a=this.bodies[j];if(a.fallen)continue;const top=a.y+a.h/2;if(Math.abs(a.x-b.x)<(a.w+b.w)*.47&&Math.abs(a.z-b.z)<(a.d+b.d)*.47&&oldBottom>=top-.025&&b.y-b.h/2<=top)floor=Math.max(floor,top);}
    if(b.y-b.h/2<floor&&oldBottom>=floor-.08&&b.vy<0){
     const speed=-b.vy,mass=b.mass||1;if(speed>.65){const impulse=mass*speed;this.angular.x+=b.x*impulse*.055/inertia;this.angular.z+=b.z*impulse*.055/inertia;this.impact=Math.min(1,this.impact+impulse*.035);}
     b.y=floor+b.h/2;b.vy=speed>.35?speed*.045:0;b.grounded=true;const tangent=Math.hypot(b.vx,b.vz),friction=gy*.14*dt,drag=tangent>friction?Math.max(0,1-friction/tangent)*Math.exp(-dt*.6):0;b.vx*=drag;b.vz*=drag;
    }
-   if(!b.fallen&&(Math.abs(b.x)>1+b.w*.25||Math.abs(b.z)>1+b.d*.25)){b.fallen=true;b.grounded=false;this.spilled++;}
+   if(!b.fallen&&(Math.abs(b.x)>HOLD_PLATFORM_HALF_SIZE+b.w*.25||Math.abs(b.z)>HOLD_PLATFORM_HALF_SIZE+b.d*.25)){b.fallen=true;b.grounded=false;this.spilled++;}
   }
   for(let i=0;i<this.bodies.length;i++)for(let j=i+1;j<this.bodies.length;j++){
    const a=this.bodies[i],b=this.bodies[j];if(a.fallen||b.fallen||Math.abs(a.y-b.y)>(a.h+b.h)*.46)continue;const dx=b.x-a.x,dz=b.z-a.z,ox=(a.w+b.w)*.5-Math.abs(dx),oz=(a.d+b.d)*.5-Math.abs(dz);if(ox<=0||oz<=0)continue;
@@ -49,7 +50,7 @@ export class HoldPlatform{
   }
   this.bodies=this.bodies.filter(b=>b.y>-3.5);
  }
- snapshot(){return {type:'platform',time:this.time,tilt:{...this.tilt},load:{...this.load},spilled:this.spilled,bodies:this.bodies.map(({id,x,z,y,w,d,h,mass,value,label,fallen})=>({id,x,z,y,w,d,h,mass,value,label,fallen}))};}
+ snapshot(){return {type:'platform',halfSize:HOLD_PLATFORM_HALF_SIZE,time:this.time,tilt:{...this.tilt},load:{...this.load},spilled:this.spilled,bodies:this.bodies.map(({id,x,z,y,w,d,h,mass,value,label,fallen})=>({id,x,z,y,w,d,h,mass,value,label,fallen}))};}
 }
 export function platformPoint(x,y,z,tilt={x:0,z:0}){
  const a=tilt.x,b=tilt.z,xx=x*Math.cos(a)+y*Math.sin(a),yy=-x*Math.sin(a)+y*Math.cos(a);

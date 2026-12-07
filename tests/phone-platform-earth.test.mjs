@@ -61,3 +61,9 @@ test('supported off-centre data tips a neutral phone platform and countersteerin
 test('airborne numerals stay far above the globe for seconds after a short breath before returning',()=>{
  const globe=new DataEarth();for(let i=0;i<90;i++)globe.update(1/60,1,'air');const group=globe.particles.filter(p=>p.lift>.08),ids=new Set(group.map(p=>p.id));assert.ok(group.length>40);for(let i=0;i<300;i++)globe.update(1/60,0,'air');const cloud=globe.particles.filter(p=>ids.has(p.id)&&p.lift>.5);assert.ok(cloud.length>group.length*.75);for(let i=0;i<60*40;i++)globe.update(1/60,0,'air');assert.ok(globe.particles.every(p=>p.lift===0));
 });
+
+test('the widened board supports data beyond the old edge and transmits its extent to the phone',()=>{
+ const p=falling();p.bodies[0].x=1.1;p.bodies[0].y=.2;for(let i=0;i<24;i++)p.update(1/120,{},[]);assert.equal(p.bodies[0].fallen,false);assert.ok(p.bodies[0].grounded);const data=p.snapshot(),view=new PlatformPhoneView({getContext:()=>({})});assert.ok(data.halfSize>1.2);assert.equal(view.receive(data,100),true);assert.equal(view.halfSize,data.halfSize);assert.equal(view.receive({...data,halfSize:NaN},101),false);assert.equal(view.receive({...data,halfSize:0},101),false);
+ const legacy={...data};delete legacy.halfSize;assert.equal(view.receive(legacy,102),true);assert.equal(view.halfSize,1);
+ const outside=falling();outside.bodies[0].x=1.4;outside.update(1/120,{},[]);assert.equal(outside.bodies[0].fallen,true);
+});

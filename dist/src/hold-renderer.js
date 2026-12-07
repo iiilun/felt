@@ -1,4 +1,4 @@
-import {HoldPlatform,platformPoint,platformProject} from './hold-platform.js?v=6.4.2';
+import {HoldPlatform,platformPoint,platformProject,HOLD_PLATFORM_HALF_SIZE} from './hold-platform.js?v=6.5.3';
 import {createNumeralSolid} from './numeral-solid.js?v=6.4.2';
 const font='"Helvetica Neue",Helvetica,Arial,"Noto Sans TC","Noto Sans JP","Noto Sans KR","Noto Sans Arabic",sans-serif';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -14,8 +14,8 @@ export class HoldSurface{
   model.update(c.dt,tilt,c.cards);const project=(x,y,z)=>platformProject(platformPoint(x,y,z,model.tilt),c.width,c.height);
   ctx.save();ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=true;
   const shadow=ctx.createRadialGradient(c.width*.5,c.height*.80,5,c.width*.5,c.height*.80,c.width*.34);shadow.addColorStop(0,'#00000012');shadow.addColorStop(1,'#00000000');ctx.fillStyle=shadow;ctx.fillRect(0,0,c.width,c.height);
-  let layer=1;const faces=[],face=(points,color,texture=null)=>{const ps=points.map(p=>project(...p));faces.push({ps,color,texture,layer,depth:ps.reduce((sum,p)=>sum+p.depth,0)/ps.length});};
-  face([[-1,-.085,-1],[1,-.085,-1],[1,-.085,1],[-1,-.085,1]],'#17191b');face([[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],'#f4f4f1');face([[-1,0,1],[1,0,1],[1,-.085,1],[-1,-.085,1]],'#282a2c');face([[1,0,-1],[1,0,1],[1,-.085,1],[1,-.085,-1]],'#494b4d');
+  const r=HOLD_PLATFORM_HALF_SIZE;let layer=1;const faces=[],face=(points,color,texture=null)=>{const ps=points.map(p=>project(...p));faces.push({ps,color,texture,layer,depth:ps.reduce((sum,p)=>sum+p.depth,0)/ps.length});};
+  face([[-r,-.085,-r],[r,-.085,-r],[r,-.085,r],[-r,-.085,r]],'#17191b');face([[-r,0,-r],[r,0,-r],[r,0,r],[-r,0,r]],'#f4f4f1');face([[-r,0,r],[r,0,r],[r,-.085,r],[-r,-.085,r]],'#282a2c');face([[r,0,-r],[r,0,r],[r,-.085,r],[r,-.085,-r]],'#494b4d');
   for(const b of model.bodies){
    layer=b.fallen&&b.y<0?0:2;const solid=this.solid(b,c.lang),x=b.x,z=b.z,y=b.y,h=b.h/2,w=b.w/2,d=b.d/2;
    // Only glyph ink is extruded. Spaces, counters and the area around the
