@@ -9,7 +9,7 @@ export class BreathSignal{
 }
 const loaded=new Map();
 export function loadLibrary(file,key){if(globalThis[key])return Promise.resolve(globalThis[key]);if(loaded.has(key))return loaded.get(key);const promise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=new URL('../vendor/'+file,import.meta.url);const timer=setTimeout(()=>{loaded.delete(key);script.remove();reject(Error('Library timed out'));},12000);script.onload=()=>{clearTimeout(timer);resolve(globalThis[key]);};script.onerror=()=>{clearTimeout(timer);loaded.delete(key);reject(Error('Library unavailable'));};document.head.append(script);});loaded.set(key,promise);return promise;}
-export const PHONE_CONTROLLER_VERSION='6.5.3';
+export const PHONE_CONTROLLER_VERSION='6.5.4';
 export function controllerUrl(id,key,lang,base=new URL('../controller.html',import.meta.url),scene='breathe',relay=null){const url=new URL(base);url.searchParams.set('v',PHONE_CONTROLLER_VERSION);url.hash=new URLSearchParams({h:id,k:key,l:lang,s:scene,...(relay?{r:encodePhoneRelay(relay)}:{})}).toString();return url.href;}
 export const pairCodePalette=light=>({background:light?'#000':'#fff',modules:light?'#fff':'#000'});
 export function drawPairCode(canvas,url,{light=false}={}){const code=globalThis.qrcode(0,'M');code.addData(url);code.make();const n=code.getModuleCount(),unit=6,margin=4,palette=pairCodePalette(light);canvas.width=canvas.height=(n+margin*2)*unit;const ctx=canvas.getContext('2d');ctx.fillStyle=palette.background;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle=palette.modules;for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(code.isDark(y,x))ctx.fillRect((x+margin)*unit,(y+margin)*unit,unit,unit);}
